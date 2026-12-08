@@ -263,19 +263,19 @@ function DMtrack(name,params){
   #s-select{container-type:size;}
   #s-select.on{
     display:grid;grid-template-columns:auto minmax(120px,220px);grid-template-rows:auto 1fr auto auto auto 1fr;
-    column-gap:clamp(8px,2.6vw,24px);row-gap:6px;justify-content:center;align-items:center;
+    column-gap:clamp(8px,2.6vw,24px);row-gap:6px;justify-content:center;align-items:center;align-content:start;
   }
   #s-select .kicker{grid-column:1 / -1;grid-row:1;margin:0;}
-  #s-select #grid{grid-column:1;grid-row:2 / 7;align-self:center;
-    width:340px;width:min(340px, calc(100cqh - 120px), calc(100cqw - 150px));}
+  #s-select #grid{grid-column:1;grid-row:2 / 7;align-self:start;
+    width:340px;width:min(340px, calc(100cqw - 150px));}   /* 12/8 院長「ボスの顔の枠がちっちゃい、大きさは デンタルマンと同じで」：高さで縮めない（1マス＝本編と同じ 約107px。スマホは本編と同じく 下へ送って見る） */
   #s-select #sel-msg{grid-column:2;grid-row:3;margin:0;text-align:left;font-size:clamp(9px,1.5vw,13px);line-height:1.45;}
   #s-select .codebox{grid-column:2;grid-row:4;width:auto;margin:0;flex-direction:column;align-items:flex-start;gap:4px;}
   #s-select .codenote{display:block;margin:2px 0 0;}
   #s-select #btn-title{grid-column:2;grid-row:5;justify-self:start;margin:0;}
   /* マスの 字と「クリア」札は 六角形の 大きさ（＝枠の 高さ）に 合わせる（スマホで 名前が 折れて 札が 顔を かくさないように） */
-  #s-select .cell .nm{white-space:nowrap;font-size:clamp(6px, calc((100cqh - 120px) / 24), 10px);}
-  #s-select .cell .ti{font-size:clamp(6px, calc((100cqh - 120px) / 27), 10px);}
-  #s-select .cell .clr{font-size:clamp(7px, calc((100cqh - 120px) / 24), 13px);padding:0 .4em;border-width:1.5px;}
+  #s-select .cell .nm{white-space:nowrap;font-size:10px;}
+  #s-select .cell .ti{font-size:10px;}
+  #s-select .cell .clr{font-size:13px;padding:0 .4em;border-width:1.5px;}
   #s-select .sub{color:#dff0ff;text-shadow:1px 1px 0 #0a2440;}
   /* ゼロ（2026-12-08 夜・院長「ラスボス真ん中で それを取り囲むように」）：6列×3行。1マスは 2列ぶん。
      まん中に ミュータンス、まわりに 6面（六角形・置き場は 50_main.js の SEL_POS） */
@@ -1187,7 +1187,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-08 19:26";
+var BUILD_AT="2026-12-08 20:25";
 
 /* ===== 02_zero.js ===== */
 /* ============================ デンタルマンゼロ（入門版）の決まりごと（2026-12-08） ============================
@@ -21570,6 +21570,9 @@ function selDeny(cell,msg){
 }
 function selMark(){
   for(var k in selCells) if(selCells[k].classList) selCells[k].classList.toggle("cur",+k===selCur);
+  /* 12/8 マスを本編と同じ大きさにしたので、スマホでは下の段が 枠の外に出る。選んだマスが 見えるところまで 送る */
+  var c=selCells[selCur];
+  if(c && c.scrollIntoView && c.offsetParent){ try{ c.scrollIntoView({block:"nearest",inline:"nearest"}); }catch(e){} }
 }
 /* 十字キー：押した向きに ある マスのうち、いちばん 近いもの（向きの 距離＋横ずれ×2）。無ければ 動かない */
 function selCenter(i){ var p=SEL_POS[i]||[3,2]; return [(p[0]+0.5)/2,(p[1]-1)*1.2]; }

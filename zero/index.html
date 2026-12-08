@@ -1187,7 +1187,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-08 18:59";
+var BUILD_AT="2026-12-08 19:26";
 
 /* ===== 02_zero.js ===== */
 /* ============================ デンタルマンゼロ（入門版）の決まりごと（2026-12-08） ============================
@@ -23941,8 +23941,13 @@ function storyDrawBossBg(p,t){
     ctx.drawImage(im,bx,by,bw,bh); ctx.restore();
   }
   if(p.shin){
-    var sh=storyShinPic();
-    if(sh){ ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(sh,W*0.28-sh.width*2.5,H*0.62-sh.height*5,sh.width*5,sh.height*5); ctx.restore(); }
+    /* 12/8 院長「これ、昔のしんちゃまくんだからなおして」：ゲーム中と同じ いまの絵（BOSS_IMG.shin_stand）を使う。
+       読み込み前だけ 古い文字絵（SHIN_STAND）で代わりに描く */
+    var si=(typeof shinImage==="function")?shinImage("stand"):null, sh, sc;
+    if(si&&si.complete&&si.naturalWidth){ sh=si; sc=Math.max(2,Math.round(H*0.46/si.naturalHeight)); }
+    else { sh=storyShinPic(); sc=5; }
+    if(sh){ var sw=(sh.naturalWidth||sh.width)*sc, shh=(sh.naturalHeight||sh.height)*sc;
+      ctx.save(); ctx.imageSmoothingEnabled=false; ctx.drawImage(sh,W*0.28-sw/2,H*0.62-shh,sw,shh); ctx.restore(); }
   }
   /* 妖精ハミィ（53_gear.js の妖精の絵）がそばで光る */
   var fy=(typeof BOSS_IMG!=="undefined")&&BOSS_IMG&&(BOSS_IMG[(Math.floor(t/8)%2)?"fairy2":"fairy"]||BOSS_IMG.fairy);

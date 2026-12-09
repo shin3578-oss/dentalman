@@ -1394,7 +1394,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-09 02:15";
+var BUILD_AT="2026-12-09 23:34";
 
 /* ===== 02_zero.js ===== */
 /* ============================ デンタルマンゼロ（入門版）の決まりごと（2026-12-08） ============================
@@ -2272,7 +2272,8 @@ function mkBand(o){
    2026-09-06に一度は明るい8ビート（bpm158・ハ長調）へ作り替えたが、
    **院長指示で元に戻した**（「オープニングとタイトル画面と、敵選択後の
    アニメーション画面の音楽は元に戻して」）。この3つは重さがあってよい。
-   ステージ曲・ボス戦・ボス選択・エンディングだけが明るい疾走感の対象。 */
+   ステージ曲・ボス戦・ボス選択・エンディングだけが明るい疾走感の対象。
+   ※ゼロ（2026-12-09）：T_TITLE と 下の T_OP は 23_zsongs.js の最後で ゼロの曲（ZSTTL・ZSOP）に 差しかえている。ここは 元祖の 定義 */
 var T_TITLE=mkBand({bpm:88, gtr:"power", drum:"halftime", vv:0.30, gv:0.13,
   lead:[0,null,3,null, 7,null,5,null, 3,null,0,null, -2,null,null,null,
         5,null,8,null, 12,null,10,null, 7,null,3,null, 0,null,null,null],
@@ -2577,7 +2578,8 @@ var T_CLEAR={bpm:150, len:16, once:true,
    いまは Am→F→G→Am の**上がって戻る**進行を bpm168 で回し、
    刻みのギターと8分のベース、表うら両方の太鼓で前へ押す。
    ※2026-09-06に一度ハ長調 bpm176 へ作り替えたが、**院長指示で9/3の形に戻した**
-     （「オープニングとタイトル画面と、敵選択後のアニメーション画面の音楽は元に戻して」）。 */
+     （「オープニングとタイトル画面と、敵選択後のアニメーション画面の音楽は元に戻して」）。
+   ※ゼロ（2026-12-09）：23_zsongs.js の ZSOP（♩192・18小節＝22.5秒＝OP_LOGO）に 差しかえている。ここは 元祖の 定義 */
 var T_OP={bpm:168, len:64, once:false, loop:0,
   /* 1小節（8歩）ごとの根音。0=ラ(A) -4=ファ(F) -2=ソ(G) */
   bar:[0,-4,-2,0, 0,-4,-2,-2],
@@ -2725,7 +2727,7 @@ function wantTrack(){
   if(state==="play"||state==="pause"){
     if(LV&&LV.rush&&!LV.rush.home) return "select";  /* テレポート部屋（本編。ゼロの 城4は 部屋も 城4の 曲のまま） */
     if(typeof replayT!=="undefined" && replayT>0) return "silent";   /* 倒した面の再訪：ボス部屋に入ったら曲を止める（誰もいない部屋。2026-09-29） */
-    if(boss && boss.dead===0) return (stageIdx===ZERO_FINAL||stageIdx===ZERO_KAKUSHI)?"final":"boss";   /* かくし面の ケーキの おうさまも 大魔王の曲 */   /* 最後の面（ミュータンス）だけ大魔王の曲（02_zero.js） */
+    if(boss && boss.dead===0) return ((stageIdx===ZERO_FINAL&&!rushMode)||stageIdx===ZERO_KAKUSHI)?"final":"boss";   /* 城4の 6体 再戦（rushMode）は ふつうの ボスの曲（2026-12-09） */   /* かくし面の ケーキの おうさまも 大魔王の曲 */   /* 最後の面（ミュータンス）だけ大魔王の曲（02_zero.js） */
     return "s"+stageIdx;
   }
   return "title";
@@ -3103,7 +3105,8 @@ var T_END=mkSong({bpm:142, key:0, order:ORDER, gtr:"chug", drum:"rock", bass:"te
   }});
 
 /* --- ボス選択の画面：ヘ短調 bpm150。型＝「決意」（タ・ン・ン・タ・ン・ン・タ・ン）。
-   静かに歌い出して、サビで開く。歌は控えめ（画面の文字の邪魔をしない） --- */
+   静かに歌い出して、サビで開く。歌は控えめ（画面の文字の邪魔をしない）
+   ※ゼロ（2026-12-09）：23_zsongs.js の最後で ゼロの曲（ZSSEL）に 差しかえている。ここは 元祖の 定義（test/check_harmony.js が 見る） --- */
 var T_SELECT=mkSong({bpm:150, key:8, order:ORDER, gtr:"chug", drum:"drive8", bass:"tetsu", vv:0.18, gv:0.15, g2v:0.12,
   sec:{
     I:{chord:[8,8], gtr:"clean", drum:"lite", bass:"pedal", inst:true, crash:false, fill:false, gv:0.16,
@@ -3456,26 +3459,49 @@ function dCrash(t,v){
 function dRide(t,v){ noise(0.24,v||0.09,6200,t,drumIn,1.6); }
 
 /* ===== 23_zsongs.js ===== */
-/* ============================ デンタルマンゼロの 面の曲 7曲（2026-12-08・設計書8章） ============================
-   院長「本編と全く被らない新しいもので、一つ一つにコンセプトを」。本編の13曲（21_songs.js・ギターと歌のバンド）は使わず、
-   楽器から作り直した。7曲とも テンポ・拍子・調・楽器が ちがう。ボス戦・物語の場面の曲は そのまま（21_songs.js・58_story.js）。
+/* ============================ デンタルマンゼロの 曲（第4版 2026-12-09：疾走する バンドの曲に 作り直し） ============================
+   院長「ゼロの音楽が ふぬけている。元祖は ラルク風にしたが、ゼロは LUNA SEA の メロディーラインを もとに、疾走感 あふれる
+   かっこいい感じに。全曲。ステージセレクトと オープニングも」。
+   取り入れたのは 作風だけ（実在の曲の 旋律・リフは 使っていない。旋律・和音・リフは 全部 この ファイルの オリジナル）：
+     ・♩=170〜196 の 速い 8ビート／ツーバス、短調が 中心、サビで 高く 長く のばす 哀愁の 旋律（歌の代わりに リードギター）
+     ・ギター2本：歪んだ 刻み（左右に 重ねる）＋ コーラスの かかった クリーンの アルペジオ、ソロは 3度の ハモリ（ツインギター）
+     ・8分で 突っ走る ベース（小節の 終わりは 次の 和音へ 半音で つなぐ）／動く ベース（walk）
+     ・キメ（全員で 同じ所を 打つ）・ブレイク、半音で 下がる 和音、サビの 転調（6面）
+   鳴らし方は 下の「バンド」（zsbPlay）1つで、曲ごとに テンポ・調・ドラムの型・ギターの型・リードの楽器を 変える。
 
-     面  曲の考え              拍子と速さ                  調             楽器
-     1   明るく はずむ         4/4 ♩=140 スキップ(はねる8分) ハ長調         ピコピコ(矩形波)・マリンバ・はねるベース・手拍子
-     2   ぼうけん              12/8 ♩.=92 (3連で ゆれる)     ニ短調(ドリア)  フルート・ピチカート・タム・木魚
-     3   ゆったり ワルツ       3/4 ♩=108 (ズン・チャッ・チャッ) ト長調        アコーディオン・ハープ・チューバ・トライアングル
-     4   ファンキー            4/4 ♩=104 16分(すこし はねる) ホ短調(ドリア)  スラップベース・クラビ・ブラス・16分のハイハット
-     5   ふしぎ                4/4 ♩=66 (ドラムなし)         イ短調(リディア) オルゴール・やわらかいパッド・しずく
-     6   元気な マーチ         2/4 ♩=120                     変ロ長調→変ホ長調 トランペット・チューバ・グロッケン・小太鼓
-     7   決戦（重く 熱く）     4/4 ♩=144 16分の刻み          ハ短調(和声)    パイプオルガン・シンセベース・ティンパニ・合唱
+     曲            ♩    調            構成（I＝前奏は1回だけ）           聞かせどころ
+     1  よごれ      184  ホ短調        I A B C S C                       王道の 疾走。B で 1音ずつ 上がって サビで 開く
+     2  ロープ      176  ト短調        I A B C A2 B C                    A は ハーフ（ゆれる）→ サビで ツーバス
+     3  しゃぼん玉  172  ロ短調→ニ長調 I A B C                           クリーンの 16分 アルペジオが 主役・サビに きらきら
+     4  はみがき粉  192  嬰ヘ短調      I A B C K C                       16分の ハイハット・キメの 連打（B と K）
+     5  ランタン    170  嬰ハ短調      I A B C                           半音で 下がる ベース（暗い 前奏と A）・タム
+     6  ガム        188  イ短調→ロ短調 I A C A M C2 T                    動く ベース・2回目の サビは 1音 上へ 転調
+     7  城1         196  ハ短調        I A B C S C                       いちばん 速い。ツーバスと 和声的短音階の ソロ
+     8  城2・3      180  変ロ短調      I A B C S C                       リードは バイオリン（ソロだけ ギター）
+     9  城4         186  ヘ短調        I A C S C                         いちばん 重い。オクターブ下を 重ねた 前奏
+     10 ケーキの城  190  ニ短調→ヘ長調 I A B C                           あまい グロッケンを 重ねた リード
+     ステージセレクト 180 ニ短調       I A C                             キメの 前奏 → ライドで 走る（画面の 邪魔を しない 音量）
+     オープニング  192  イ短調        I A C E（18小節＝22.5秒）          題字（49_opening.js OP_LOGO＝1350コマ＝22.5秒）で ちょうど 終わる
+     タイトル      176  イ短調        I A C S                            題字の 瞬間に シンバルと 和音で 入る
+   ボス戦・大魔王・エンディング・物語の 曲は そのまま（21_songs.js・20_audio.js・58_story.js）。
+   T_SELECT（21_songs.js）・T_OP と T_TITLE（20_audio.js）は 元祖の 定義を 残したまま、この ファイルの 最後で ゼロの 曲に 差しかえる。
 
    ▼ 書き方
      ZL(1小節の歩数, 小節数, "…") … 音名（c4＝ド・a4＝440Hz・#／b）、"." 前の音をのばす、"_" 休み、"|" 小節の区切り。
        区切りごとに歩数を数え、合わなければ例外（書きまちがいを 組み立てで止める）。
-     ch … 1小節に1つの和音（C Am F7 Gmaj7 Bbm Bdim Csus4 …）。"F-G" は 小節を半分ずつ。
+     ch … 1小節に1つの和音（C Am F7 Gmaj7 Bbm Bdim Csus4 Bm7b5 …）。"F-G" は 小節を半分ずつ。
      order の "I" は前奏。ループは 前奏の次から（前奏は1回だけ）。
-     play(st,t,spb) … 1歩ごとに呼ばれる。st.mel＝その歩で鳴り始める旋律 {m:音, n:のばす歩数}、st.ch＝和音、st.pos＝小節の中の何歩目。
-   ▼ 楽器は全部ここで作る（20_audio.js の voice／22_band.js のギターと歌は使わない）。出口は zsBus（→ musicGain）。 */
+     play(st,t,spb) … 1歩ごとに呼ばれる。st.mel＝その歩で鳴り始める旋律 {m:音, n:のばす歩数}、st.ch＝和音、st.pos＝小節の中の何歩目、
+       st.o＝その部分（sec の中身）、st.g＝曲の頭からの歩数。
+   ▼ バンドの 曲（per:8＝1歩が 8分音符・bpm＝♩の速さ）の 部分ごとの 指定（sec の中）
+     d  ドラム   "8"（8ビート）"2b"（ツーバス）"16"（16分ハット）"half"（ハーフ）"ride" "tom" "hat" "kime" "roll" "none"
+     g  刻み     "drive"（8分の刻み）"16"（16分の刻み）"open"（のばす）"riff"（riff の音で）"kime" "none"
+     c  クリーン "arp"（8分の アルペジオ）"arp16" "ring"（和音を のばす）"none"。co＝オクターブ上げ（12）
+     b  ベース   "run"（8分＋半音の つなぎ）"walk"（動く）"half" "line"（bass の音で）"kime" "none"
+     ld リード   "gtr"（ギター）"vn"（バイオリン）"kira"（ギター＋グロッケン）。harm:true＝3度上の ハモリ、oct:true＝オクターブ下
+     k  キメの 位置（小節の中の 8分の 位置の 配列）。fill:false＝最後の小節の フィルなし、crash:false＝頭の シンバルなし
+     gv cv lv dv … その部分だけの 音量の 倍率。key/sc … ハモリの 音階（曲の rk より 優先）
+   ▼ 出口は zsBus（→ 圧縮器 → musicGain）。音量は 直す前の 曲（本編の バンドの曲と ゼロの 面の曲）の つり合いに 合わせた。 */
 
 var ZS_PC = { c: 0, d: 2, e: 4, f: 5, g: 7, a: 9, b: 11 };
 function zsMidi(tok) {
@@ -3503,7 +3529,7 @@ function ZL(per, bars, s) {
 /* 同じ小節を n 回 くり返す（ベースの型など） */
 function zsRep(bar, n) { var a = []; for (var i = 0; i < n; i++) a.push(bar); return a.join(" | "); }
 var ZS_Q = { "": [0, 4, 7], m: [0, 3, 7], "7": [0, 4, 7, 10], m7: [0, 3, 7, 10], maj7: [0, 4, 7, 11],
-  dim: [0, 3, 6], sus4: [0, 5, 7], aug: [0, 4, 8], "6": [0, 4, 7, 9], m6: [0, 3, 7, 9] };
+  dim: [0, 3, 6], sus4: [0, 5, 7], aug: [0, 4, 8], "6": [0, 4, 7, 9], m6: [0, 3, 7, 9], m7b5: [0, 3, 6, 10] };
 function zsChord(name) {
   var m = /^([A-G])([#b]?)(.*)$/.exec(name);
   if (!m || !ZS_Q[m[3]]) throw new Error("和音の名前が読めない: " + name);
@@ -3528,23 +3554,24 @@ function zsHold(a) {
 }
 function zsSong(o) {
   var per = o.per, t = { bpm: o.bpm, once: false, loop: 0, len: 0, per: per, swing: o.swing || 0,
-    steps: [], play: o.play, fn: zsStep, title: o.title };
+    steps: [], play: o.play, fn: zsStep, title: o.title, rk: o.rk || null };
   for (var j = 0; j < o.order.length; j++) {
     var nm = o.order[j], s = o.sec[nm];
     if (!s) throw new Error(o.title + "：セクション " + nm + " が無い");
     var n = s.mel.length, bars = n / per;
     if (s.ch.length !== bars) throw new Error(o.title + "：" + nm + " の和音の数 " + s.ch.length + "（" + bars + "小節）");
-    var mel = zsHold(s.mel), m2 = s.mel2 ? zsHold(s.mel2) : null, bl = s.bass ? zsHold(s.bass) : null;
+    var mel = zsHold(s.mel), m2 = s.mel2 ? zsHold(s.mel2) : null, bl = s.bass ? zsHold(s.bass) : null, rf = s.riff ? zsHold(s.riff) : null;
     if (s.mel2 && s.mel2.length !== n) throw new Error(o.title + "：" + nm + " の mel2 の長さ");
     if (s.bass && s.bass.length !== n) throw new Error(o.title + "：" + nm + " の bass の長さ");
+    if (s.riff && s.riff.length !== n) throw new Error(o.title + "：" + nm + " の riff の長さ");
     var chs = [];
     for (var b = 0; b < bars; b++) {
       var parts = s.ch[b].split("-");
       for (var q = 0; q < per; q++) chs.push(zsChord(parts[Math.floor(q * parts.length / per)]));
     }
     for (var i = 0; i < n; i++) {
-      t.steps.push({ mel: mel[i], mel2: m2 ? m2[i] : null, bass: bl ? bl[i] : null, ch: chs[i],
-        pos: i % per, bar: Math.floor(i / per), bars: bars, sec: nm, v: s.v || 0, i: i, n: n });
+      t.steps.push({ mel: mel[i], mel2: m2 ? m2[i] : null, bass: bl ? bl[i] : null, rf: rf ? rf[i] : null, ch: chs[i],
+        pos: i % per, bar: Math.floor(i / per), bars: bars, sec: nm, v: s.v || 0, i: i, n: n, o: s, g: t.steps.length });
     }
     if (nm === "I") t.loop = t.steps.length;
   }
@@ -3568,7 +3595,7 @@ function zsBus() {
     comp.threshold.value = -14; comp.knee.value = 10; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.2;
     ZS_BUS = AC.createGain(); ZS_BUS.gain.value = 1.0;
     ZS_BUS.connect(comp); comp.connect(musicGain);
-    /* こだま（オルゴール・フルートに少し） */
+    /* こだま */
     ZS_ECHO = AC.createDelay(1.0); ZS_ECHO.delayTime.value = 0.33;
     var fb = AC.createGain(); fb.gain.value = 0.32;
     var lp = AC.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 2600;
@@ -3585,10 +3612,7 @@ function zsMakeWaves() {
     return AC.createPeriodicWave(re, im);
   }
   return {
-    pulse25: wave(function (n) { return [2 / (n * Math.PI) * Math.sin(n * Math.PI * 0.25), 0]; }),
-    pulse12: wave(function (n) { return [2 / (n * Math.PI) * Math.sin(n * Math.PI * 0.125), 0]; }),
-    organ: wave(function (n) { var a = { 1: 1, 2: 0.6, 3: 0.4, 4: 0.35, 6: 0.18, 8: 0.16 }; return [0, a[n] || 0]; }),
-    reed: wave(function (n) { var a = { 1: 1, 2: 0.45, 3: 0.6, 4: 0.25, 5: 0.35, 6: 0.12, 7: 0.2, 9: 0.1 }; return [0, a[n] || 0]; })
+    pulse25: wave(function (n) { return [2 / (n * Math.PI) * Math.sin(n * Math.PI * 0.25), 0]; })
   };
 }
 /* 音1つ。o = {hz, t, dur, vol, type|wave, atk, rel, decay(のばす間に 何倍まで減るか), cut/cut2/cutT/q/ftype(フィルター),
@@ -3625,493 +3649,602 @@ function zsTone(o) {
   if (o.send && ZS_ECHO) { var sg = AC.createGain(); sg.gain.value = o.send; g.connect(sg); sg.connect(ZS_ECHO); }
   osc.start(o.t); osc.stop(end + rel + 0.05);
 }
-/* 雑音（打楽器の素）。ftype の フィルターを通す */
-function zsNoise(t, dur, vol, hz, q, ftype) {
-  if (!AC || muted) return;
-  var bus = zsBus(); if (!bus) return;
-  var n = Math.max(1, Math.floor(AC.sampleRate * dur));
-  var b = AC.createBuffer(1, n, AC.sampleRate), d = b.getChannelData(0);
-  for (var i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2);
-  var s = AC.createBufferSource(); s.buffer = b;
-  var f = AC.createBiquadFilter(); f.type = ftype || "bandpass"; f.frequency.value = hz; f.Q.value = q || 1;
-  var g = AC.createGain(); g.gain.value = vol;
-  s.connect(f); f.connect(g); g.connect(bus); s.start(t);
-}
-/* --- 旋律の楽器 --- */
-function zsChip(m, t, d, v) { zsTone({ hz: zsHz(m), t: t, dur: d * 0.85, vol: v, wave: "pulse25", atk: 0.004, decay: 0.55, rel: 0.04, cut: 5200 }); }
-function zsMarimba(m, t, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: 0.32, vol: v, type: "sine", atk: 0.003, decay: 0.02, rel: 0.04 });
-  zsTone({ hz: zsHz(m) * 4, t: t, dur: 0.05, vol: v * 0.25, type: "sine", atk: 0.002, decay: 0.05, rel: 0.02 });
-}
-function zsFlute(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: d * 0.92, vol: v, type: "sine", atk: 0.05, rel: 0.12, vib: 5.2, vibD: 0.007, send: 0.35 });
-  zsTone({ hz: zsHz(m) * 2, t: t, dur: d * 0.92, vol: v * 0.12, type: "triangle", atk: 0.06, rel: 0.1 });
-  zsNoise(t, 0.06, v * 0.25, zsHz(m) * 2, 2, "bandpass");
-}
-function zsPizz(m, t, v) { zsTone({ hz: zsHz(m), t: t, dur: 0.28, vol: v, type: "sawtooth", atk: 0.003, decay: 0.03, rel: 0.05, cut: 2600, cut2: 260, cutT: 0.22 }); }
-function zsAccord(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: d * 0.94, vol: v, wave: "reed", atk: 0.03, rel: 0.08, det: -9, cut: 2600 });
-  zsTone({ hz: zsHz(m), t: t, dur: d * 0.94, vol: v * 0.8, wave: "reed", atk: 0.03, rel: 0.08, det: 9, cut: 2600 });
-}
-function zsHarp(m, t, v) { zsTone({ hz: zsHz(m), t: t, dur: 0.9, vol: v, type: "triangle", atk: 0.003, decay: 0.03, rel: 0.1, cut: 3000 }); }
+/* グロッケン（ケーキの城・しゃぼん玉の きらきら） */
 function zsGlock(m, t, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: 0.7, vol: v, type: "sine", atk: 0.002, decay: 0.02, rel: 0.1 });
+  zsTone({ hz: zsHz(m), t: t, dur: 0.7, vol: v, type: "sine", atk: 0.002, decay: 0.02, rel: 0.1, send: 0.3 });
   zsTone({ hz: zsHz(m) * 2.76, t: t, dur: 0.12, vol: v * 0.3, type: "sine", atk: 0.002, decay: 0.05, rel: 0.03 });
 }
-function zsSlap(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: Math.min(d, 0.5), vol: v, type: "sawtooth", atk: 0.003, decay: 0.25, rel: 0.04, cut: 2400, cut2: 300, cutT: 0.12, q: 5 });
-  zsTone({ hz: zsHz(m), t: t, dur: Math.min(d, 0.5), vol: v * 0.7, type: "sine", atk: 0.003, decay: 0.4, rel: 0.04 });
+
+/* =========================================================================================
+   バンド（2026-12-09）。ギター・ベース・ドラムを それぞれの「線」に通して zsBus へ。
+     刻みギター … 歪み（distCurve＝22_band.js）→ アンプの箱（低音を削り 上を丸める）→ 左と、13ミリ秒 遅らせて 右（2本 重ねた 厚み）
+     クリーン   … 歪ませず、ゆらした 遅れ（コーラス）を 反対側に、付点8分の こだま
+     リード     … 軽い 歪み＋付点4分の こだま。ハモリ用の 2本目は 左へ
+     バイオリン … 歪ませず 高い所を 持ち上げる（こだまは リードと 共通）
+     ベース     … 少しだけ 歪ませて 芯を 出す
+     ドラム     … 雑音の 素は 3秒の 1本を 使い回す（音ごとに 作らない＝軽い） */
+var ZSB = null, ZSB_AC = null;
+function zsbBiq(type, hz, q) { var f = AC.createBiquadFilter(); f.type = type; f.frequency.value = hz; if (q) f.Q.value = q; return f; }
+function zsbPan(node, v, dest) {
+  if (AC.createStereoPanner) { var p = AC.createStereoPanner(); p.pan.value = v; node.connect(p); p.connect(dest); }
+  else node.connect(dest);
 }
-function zsClav(m, t, v) { zsTone({ hz: zsHz(m), t: t, dur: 0.09, vol: v, wave: "pulse12", atk: 0.002, decay: 0.3, rel: 0.02, cut: 700, ftype: "highpass" }); }
-function zsBrass(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: d * 0.9, vol: v, type: "sawtooth", atk: 0.025, rel: 0.06, det: -6, cut: 500, cut2: 2600, cutT: 0.07 });
-  zsTone({ hz: zsHz(m), t: t, dur: d * 0.9, vol: v * 0.8, type: "sawtooth", atk: 0.025, rel: 0.06, det: 7, cut: 500, cut2: 2200, cutT: 0.08 });
+function zsbAmp(drive, lo, hi, vol) {
+  var i = AC.createGain(), h = zsbBiq("highpass", lo), w = AC.createWaveShaper(), l = zsbBiq("lowpass", hi, 0.8),
+    pk = zsbBiq("peaking", 2200, 1), o = AC.createGain();
+  w.curve = distCurve(drive); w.oversample = "2x"; pk.gain.value = 4; o.gain.value = vol;
+  i.connect(h); h.connect(w); w.connect(l); l.connect(pk); pk.connect(o);
+  return { i: i, o: o };
 }
-function zsBox(m, t, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: 1.6, vol: v, type: "sine", atk: 0.002, decay: 0.01, rel: 0.2, send: 0.5 });
-  zsTone({ hz: zsHz(m) * 3.01, t: t, dur: 0.25, vol: v * 0.18, type: "sine", atk: 0.001, decay: 0.03, rel: 0.05, send: 0.3 });
+function zsbEcho(lpHz, fbv, wetv, dest) {
+  var d = AC.createDelay(1.6), fb = AC.createGain(), lp = zsbBiq("lowpass", lpHz), w = AC.createGain();
+  d.delayTime.value = 0.3; fb.gain.value = fbv; w.gain.value = wetv;
+  d.connect(lp); lp.connect(fb); fb.connect(d); lp.connect(w); w.connect(dest);
+  return d;
 }
-function zsPad(m, t, d, v, cut) {
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v, type: "sawtooth", atk: Math.min(0.5, d * 0.4), rel: 0.5, det: -10, cut: cut || 800 });
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v, type: "sawtooth", atk: Math.min(0.5, d * 0.4), rel: 0.5, det: 10, cut: cut || 800 });
+var ZSB_VOL = 0.5;   /* バンド全体の 音量。測って 決めた（0.62 で 本編の ボス戦の曲と 同じ RMS。面の曲は それより 少し 小さく）。曲ごとの 倍率は rk.vol */
+function zsbBus() {
+  var bus0 = zsBus(); if (!bus0) return null;
+  if (ZSB_AC !== AC) {
+    ZSB_AC = AC;
+    var B = {}, bus = AC.createGain();
+    bus.gain.value = ZSB_VOL; bus.connect(bus0);
+    /* 刻みギター（左右） */
+    var rg = zsbAmp(22, 110, 3300, 0.16);
+    zsbPan(rg.o, -0.55, bus);
+    var dl = AC.createDelay(0.05); dl.delayTime.value = 0.013; rg.o.connect(dl); zsbPan(dl, 0.55, bus);
+    B.rg = rg.i;
+    /* クリーン（コーラス＋こだま） */
+    var ci = AC.createGain(), chp = zsbBiq("highpass", 170), clp = zsbBiq("lowpass", 5200), cg = AC.createGain();
+    cg.gain.value = 0.5; ci.connect(chp); chp.connect(clp); clp.connect(cg); zsbPan(cg, 0.4, bus);
+    var cd = AC.createDelay(0.05); cd.delayTime.value = 0.011;
+    var lfo = AC.createOscillator(), lg = AC.createGain(); lfo.frequency.value = 0.8; lg.gain.value = 0.0025;
+    lfo.connect(lg); lg.connect(cd.delayTime); lfo.start();
+    var cdg = AC.createGain(); cdg.gain.value = 0.42; clp.connect(cd); cd.connect(cdg); zsbPan(cdg, -0.4, bus);
+    B.ce = zsbEcho(2800, 0.3, 0.32, bus); clp.connect(B.ce);
+    B.cl = ci;
+    /* リード（右よりの まん中）と ハモリ（左） */
+    B.le = zsbEcho(3200, 0.3, 0.3, bus);
+    var ld = zsbAmp(9, 230, 4300, 0.30); zsbPan(ld.o, 0.12, bus); ld.o.connect(B.le); B.ld = ld.i;
+    var l2 = zsbAmp(9, 230, 4000, 0.20); zsbPan(l2.o, -0.35, bus); l2.o.connect(B.le); B.ld2 = l2.i;
+    /* バイオリン */
+    var vi = AC.createGain(), vh = zsbBiq("highpass", 260), vp = zsbBiq("peaking", 2800, 1.2), vl = zsbBiq("lowpass", 6500), vo = AC.createGain();
+    vp.gain.value = 5; vo.gain.value = 0.55;
+    vi.connect(vh); vh.connect(vp); vp.connect(vl); vl.connect(vo); zsbPan(vo, 0.08, bus); vo.connect(B.le);
+    B.vn = vi;
+    /* ベース */
+    var bi = AC.createGain(), bw = AC.createWaveShaper(), bl = zsbBiq("lowpass", 2300), bh = zsbBiq("highpass", 38), bo = AC.createGain();
+    bw.curve = distCurve(3); bo.gain.value = 0.55;
+    bi.connect(bw); bw.connect(bl); bl.connect(bh); bh.connect(bo); bo.connect(bus);
+    B.bs = bi;
+    /* ドラム */
+    B.dr = AC.createGain(); B.dr.gain.value = 1.0; B.dr.connect(bus);
+    var n = Math.floor(AC.sampleRate * 3), nb = AC.createBuffer(1, n, AC.sampleRate), nd = nb.getChannelData(0), s = 12345;
+    for (var i = 0; i < n; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; nd[i] = (s >>> 0) / 2147483648 - 1; }   /* 32ビットで 正確に（くり返さない 雑音） */
+    B.nb = nb;
+    B.out = bus;
+    ZSB = B;
+  }
+  return ZSB;
 }
-function zsTuba(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v, type: "triangle", atk: 0.02, decay: 0.5, rel: 0.06 });
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v * 0.4, type: "sawtooth", atk: 0.02, decay: 0.4, rel: 0.06, cut: 500 });
+/* こだまの 長さを 曲の 速さに 合わせる（クリーン＝付点8分・リード＝付点4分）。曲ごとの 音量（rk.vol）も ここで 入れる */
+function zsbTempo(spb, t, vol) {
+  if (!ZSB) return;
+  ZSB.out.gain.setValueAtTime(ZSB_VOL * vol, t);
+  ZSB.ce.delayTime.setValueAtTime(spb * 1.5, t);
+  ZSB.le.delayTime.setValueAtTime(Math.min(1.5, spb * 3), t);
 }
-function zsBounce(m, t, v) { zsTone({ hz: zsHz(m) * 1.06, hz2: zsHz(m), slideT: 0.03, t: t, dur: 0.16, vol: v, type: "triangle", atk: 0.003, decay: 0.2, rel: 0.03 }); }
-function zsOrgan(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v, wave: "organ", atk: 0.02, rel: 0.25 });
-  zsTone({ hz: zsHz(m) / 2, t: t, dur: d, vol: v * 0.5, type: "sawtooth", atk: 0.03, rel: 0.25, cut: 700 });
+function zsbOsc(type, hz, t, end, dest, det) {
+  var o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(hz, t);
+  if (det) o.detune.setValueAtTime(det, t);
+  o.connect(dest); o.start(t); o.stop(end); return o;
 }
-function zsSynBass(m, t, d, v) { zsTone({ hz: zsHz(m), t: t, dur: d, vol: v, type: "square", atk: 0.003, decay: 0.5, rel: 0.03, cut: 900, cut2: 220, cutT: d }); }
-function zsChoir(m, t, d, v) {
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v, type: "sawtooth", atk: 0.25, rel: 0.4, cut: 900, q: 3, ftype: "bandpass", vib: 5, vibD: 0.005 });
-  zsTone({ hz: zsHz(m), t: t, dur: d, vol: v * 0.6, type: "sawtooth", atk: 0.25, rel: 0.4, det: 12, cut: 1500, q: 4, ftype: "bandpass" });
+/* パワーコード（根音＋5度＋オクターブ）。palm＝ブリッジミュートの「ズクッ」。fifth＝5度の 半音数（減5度の 和音は 6） */
+function zsbPower(root, t, dur, vol, palm, fifth) {
+  if (!AC || muted || !ZSB) return;
+  var g = AC.createGain(), f = AC.createBiquadFilter(), end = t + dur + 0.1;
+  f.type = "lowpass"; f.connect(g); g.connect(ZSB.rg);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  if (palm) {
+    g.gain.exponentialRampToValueAtTime(vol * 0.3, t + dur * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    f.frequency.setValueAtTime(1400, t); f.frequency.exponentialRampToValueAtTime(450, t + dur);
+  } else {
+    g.gain.setValueAtTime(vol, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(vol * 0.6, t + dur);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.08);
+    f.frequency.setValueAtTime(3600, t);
+  }
+  zsbOsc("sawtooth", zsHz(root), t, end, f, -4);
+  zsbOsc("sawtooth", zsHz(root + (fifth || 7)), t, end, f, 5);
+  if (!palm) zsbOsc("sawtooth", zsHz(root + 12), t, end, f, 3);
 }
-/* --- 打楽器 --- */
-function zsKick(t, v) { zsTone({ hz: 150, hz2: 45, slideT: 0.12, t: t, dur: 0.16, vol: v, type: "sine", atk: 0.002, decay: 0.05, rel: 0.03 }); }
-function zsSnare(t, v) { zsNoise(t, 0.14, v, 1900, 0.8); zsTone({ hz: 200, hz2: 120, t: t, dur: 0.06, vol: v * 0.35, type: "triangle", atk: 0.001, decay: 0.1, rel: 0.02 }); }
-function zsHat(t, v, open) { zsNoise(t, open ? 0.18 : 0.035, v, 8500, 1.2, "highpass"); }
-function zsClap(t, v) { for (var i = 0; i < 3; i++) zsNoise(t + i * 0.011, 0.05, v * (i === 2 ? 1 : 0.6), 1300, 1.5); }
-function zsShaker(t, v) { zsNoise(t, 0.05, v, 6500, 1.2, "highpass"); }
-function zsTom(t, hz, v) { zsTone({ hz: hz, hz2: hz * 0.6, t: t, dur: 0.25, vol: v, type: "sine", atk: 0.002, decay: 0.05, rel: 0.05 }); }
-function zsWood(t, hz, v) { zsTone({ hz: hz, t: t, dur: 0.05, vol: v, type: "sine", atk: 0.001, decay: 0.05, rel: 0.02 }); }
-function zsTri(t, v) { zsTone({ hz: 3520, t: t, dur: 0.8, vol: v, type: "sine", atk: 0.001, decay: 0.02, rel: 0.1 }); zsTone({ hz: 5270, t: t, dur: 0.4, vol: v * 0.4, type: "sine", atk: 0.001, decay: 0.03, rel: 0.05 }); }
-function zsCym(t, v) { zsNoise(t, 1.1, v, 6000, 0.6, "highpass"); }
-function zsTimp(t, m, v) { zsTone({ hz: zsHz(m), hz2: zsHz(m) * 0.97, t: t, dur: 0.8, vol: v, type: "sine", atk: 0.003, decay: 0.05, rel: 0.1 }); zsNoise(t, 0.08, v * 0.5, 180, 1); }
-function zsDrip(t, v) { zsTone({ hz: 1400, hz2: 2600, slideT: 0.06, t: t, dur: 0.12, vol: v, type: "sine", atk: 0.002, decay: 0.05, rel: 0.05, send: 0.6 }); }
+/* クリーンの 1音（三角波＋少しの 矩形波。弦らしく 長めに 減る） */
+function zsbClean1(m, t, dur, vol) {
+  if (!AC || muted || !ZSB) return;
+  var g = AC.createGain(), g2 = AC.createGain(), end = t + dur * 1.3 + 0.05;
+  g2.gain.value = 0.12; g2.connect(g); g.connect(ZSB.cl);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.005);
+  g.gain.exponentialRampToValueAtTime(vol * 0.35, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur * 1.3);
+  zsbOsc("triangle", zsHz(m), t, end, g); zsbOsc("square", zsHz(m) * 2.003, t, end, g2);
+}
+/* ベースの 1音（ピックで はじいた 感じ：高い所が すぐ 閉じる） */
+function zsbBassN(m, t, dur, vol) {
+  if (!AC || muted || !ZSB) return;
+  var g = AC.createGain(), f = AC.createBiquadFilter(), end = t + dur + 0.05;
+  f.type = "lowpass"; f.frequency.setValueAtTime(2600, t); f.frequency.exponentialRampToValueAtTime(650, t + Math.max(0.05, dur));
+  f.connect(g); g.connect(ZSB.bs);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004);
+  g.gain.exponentialRampToValueAtTime(vol * 0.55, t + dur * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  zsbOsc("sawtooth", zsHz(m), t, end, f); zsbOsc("sine", zsHz(m), t, end, g);
+}
+/* リードギターの 1音。from＝前の音から すべらせる（つながった 音のとき）。長い音は 少し遅れて ビブラート */
+function zsbLeadN(m, t, dur, vol, from, dest, violin) {
+  if (!AC || muted || !ZSB) return;
+  var hz = zsHz(m), end = t + dur, rel = violin ? 0.12 : 0.07, stop = end + rel + 0.05;
+  var o1 = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), g2 = AC.createGain();
+  o1.type = "sawtooth"; o2.type = violin ? "sawtooth" : "square";
+  o1.detune.value = violin ? -7 : 0; o2.detune.value = 7; g2.gain.value = violin ? 0.8 : 0.45;
+  var f0 = from ? zsHz(from) : hz * 0.985, gl = from ? 0.05 : 0.025;
+  o1.frequency.setValueAtTime(f0, t); o1.frequency.exponentialRampToValueAtTime(hz, t + gl);
+  o2.frequency.setValueAtTime(f0, t); o2.frequency.exponentialRampToValueAtTime(hz, t + gl);
+  if (dur > 0.28) {
+    var l = AC.createOscillator(), lg = AC.createGain(), v0 = t + Math.min(violin ? 0.08 : 0.18, dur * 0.4);
+    l.frequency.value = violin ? 6.0 : 5.6;
+    lg.gain.setValueAtTime(0, t); lg.gain.setValueAtTime(0, v0); lg.gain.linearRampToValueAtTime(hz * (violin ? 0.008 : 0.01), v0 + 0.3);
+    l.connect(lg); lg.connect(o1.frequency); lg.connect(o2.frequency); l.start(t); l.stop(stop);
+  }
+  var a = violin ? 0.06 : 0.01;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + a);
+  g.gain.exponentialRampToValueAtTime(vol * 0.75, Math.max(t + a + 0.01, end)); g.gain.exponentialRampToValueAtTime(0.0001, end + rel);
+  o1.connect(g); o2.connect(g2); g2.connect(g); g.connect(dest);
+  o1.start(t); o1.stop(stop); o2.start(t); o2.stop(stop);
+}
+/* 打楽器（雑音の素を 使い回す） */
+function zsbNz(t, dur, vol, hz, q, type) {
+  if (!AC || muted || !ZSB) return;
+  var s = AC.createBufferSource(), f = zsbBiq(type || "bandpass", hz, q || 1), g = AC.createGain();
+  s.buffer = ZSB.nb;
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+  s.connect(f); f.connect(g); g.connect(ZSB.dr);
+  s.start(t, (t * 7.31) % 1.6, dur + 0.02);
+}
+function zsbKick(t, v) {
+  if (!AC || muted || !ZSB) return;
+  var g = AC.createGain(), o = zsbOsc("sine", 165, t, t + 0.2, g);
+  o.frequency.exponentialRampToValueAtTime(48, t + 0.09);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.17); g.connect(ZSB.dr);
+  zsbNz(t, 0.012, v * 0.35, 3500, 1, "bandpass");
+}
+function zsbSnare(t, v) {
+  zsbNz(t, 0.17, v * 0.9, 1900, 0.7, "bandpass"); zsbNz(t, 0.05, v * 0.5, 380, 1.2, "bandpass");
+  if (!AC || muted || !ZSB) return;
+  var g = AC.createGain(), o = zsbOsc("triangle", 220, t, t + 0.09, g);
+  o.frequency.exponentialRampToValueAtTime(150, t + 0.06);
+  g.gain.setValueAtTime(v * 0.35, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.07); g.connect(ZSB.dr);
+}
+function zsbHat(t, v, open) { zsbNz(t, open ? 0.2 : 0.035, v, open ? 7500 : 9000, 0.8, "highpass"); }
+function zsbCrash(t, v) { zsbNz(t, 1.3, v, 5200, 0.5, "highpass"); zsbNz(t, 0.6, v * 0.5, 3000, 0.6, "bandpass"); }
+function zsbRide(t, v) { zsbNz(t, 0.32, v, 6300, 2.2, "bandpass"); zsbNz(t, 0.05, v * 0.6, 9000, 1, "highpass"); }
+function zsbTom(t, hz, v) {
+  if (!AC || muted || !ZSB) return;
+  var g = AC.createGain(), o = zsbOsc("sine", hz, t, t + 0.26, g);
+  o.frequency.exponentialRampToValueAtTime(hz * 0.62, t + 0.16);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.22); g.connect(ZSB.dr);
+  zsbNz(t, 0.05, v * 0.25, 900, 1, "bandpass");
+}
+/* 根音を lo〜lo+11 の 段に 置く */
+function zsbLow(pc, lo) { return lo + (((pc - lo) % 12) + 12) % 12; }
+/* ハモリ：旋律の 3〜4半音上に 和音の音が あれば それ、なければ 音階の 3度上。
+   音階の 3度が 和音の 根音と 短2度・増4度に なる（にごる）ときは もう一方の 3度にする */
+function zsbHarm(m, ch, key, sc) {
+  var d, j, pc;
+  for (d = 3; d <= 4; d++) {
+    pc = (((m + d - ch.pc) % 12) + 12) % 12;
+    for (j = 0; j < ch.iv.length; j++) if (ch.iv[j] % 12 === pc) return m + d;
+  }
+  var h = harmonyOf(m, key || 0, sc || "minor"), iv = (((h - ch.pc) % 12) + 12) % 12;
+  if (iv === 1 || iv === 6) return (h - m === 3) ? m + 4 : m + 3;
+  return h;
+}
+function zsbKimeLen(ks, p) { var j = ks.indexOf(p); return (j < 0) ? 0 : ((j + 1 < ks.length) ? ks[j + 1] : 8) - p; }
+
+function zsbDrums(st, o, t, spb, p, V) {
+  var dr = o.d || "8", h = spb / 2, lastBar = (st.bar === st.bars - 1);
+  if (dr === "none") return;
+  if (p === 0 && st.bar === 0 && o.crash !== false && dr !== "roll") zsbCrash(t, 0.2 * V);
+  if (lastBar && o.fill !== false && p >= 4 && dr !== "kime" && dr !== "roll" && dr !== "hat") {   /* 部分の 終わりの フィル */
+    if (p === 4) { zsbKick(t, 0.5 * V); zsbSnare(t, 0.3 * V); zsbSnare(t + h, 0.2 * V); }
+    if (p === 5) { zsbSnare(t, 0.32 * V); zsbTom(t + h, 230, 0.34 * V); }
+    if (p === 6) { zsbTom(t, 190, 0.36 * V); zsbTom(t + h, 165, 0.34 * V); }
+    if (p === 7) { zsbKick(t, 0.5 * V); zsbTom(t, 125, 0.38 * V); zsbTom(t + h, 105, 0.38 * V); }
+    return;
+  }
+  var bt = (p % 2 === 0);
+  if (dr === "8") {            /* 疾走の 8ビート */
+    if (p === 0 || p === 4) zsbKick(t, 0.55 * V);
+    if (p === 3 || p === 7) zsbKick(t, 0.36 * V);
+    if (p === 2 || p === 6) zsbSnare(t, 0.42 * V);
+    zsbHat(t, (bt ? 0.07 : 0.045) * V, p === 7 && st.bar % 2 === 1);
+  } else if (dr === "2b") {    /* ツーバス：16分で 踏み続ける */
+    zsbKick(t, 0.34 * V); zsbKick(t + h, 0.26 * V);
+    if (p === 2 || p === 6) zsbSnare(t, 0.46 * V);
+    if (bt) zsbRide(t, 0.07 * V);
+    if (p === 0 && st.bar % 2 === 0 && st.bar > 0) zsbCrash(t, 0.12 * V);
+  } else if (dr === "16") {    /* 16分の ハイハット */
+    if (p === 0 || p === 3 || p === 4) zsbKick(t, (p === 3 ? 0.36 : 0.55) * V);
+    if (p === 2 || p === 6) zsbSnare(t, 0.42 * V);
+    if (p === 7) zsbSnare(t + h, 0.1 * V);
+    zsbHat(t, (bt ? 0.06 : 0.045) * V, false); zsbHat(t + h, 0.03 * V, false);
+  } else if (dr === "half") {  /* ハーフ（ゆったり 大きく） */
+    if (p === 0 || p === 3) zsbKick(t, 0.55 * V);
+    if (p === 4) zsbSnare(t, 0.45 * V);
+    zsbHat(t, (bt ? 0.06 : 0.035) * V, false);
+  } else if (dr === "ride") {
+    if (p === 0 || p === 4 || p === 5) zsbKick(t, (p === 5 ? 0.36 : 0.52) * V);
+    if (p === 2 || p === 6) zsbSnare(t, 0.4 * V);
+    zsbRide(t, (bt ? 0.075 : 0.05) * V);
+  } else if (dr === "tom") {   /* タムで 進む（暗い面） */
+    if (p === 0 || p === 4) zsbKick(t, 0.5 * V);
+    if (p === 6) zsbSnare(t, 0.36 * V);
+    zsbTom(t, bt ? 92 : 118, (p === 2 ? 0.26 : 0.16) * V);
+    zsbHat(t + h, 0.025 * V, false);
+  } else if (dr === "hat") {
+    if (p === 0) zsbKick(t, 0.4 * V);
+    zsbHat(t, (bt ? 0.05 : 0.03) * V, false);
+  } else if (dr === "kime") {  /* キメ：全員で 同じ所を 打つ */
+    if (o.k.indexOf(p) >= 0) { zsbKick(t, 0.6 * V); if (p > 0) zsbSnare(t, 0.3 * V); zsbCrash(t, (p === 0 ? 0.18 : 0.1) * V); }
+    else zsbHat(t, 0.035 * V, false);
+  } else if (dr === "roll") {  /* 小太鼓の ロール（だんだん 強く） */
+    var r = (st.bar * 8 + p) / (st.bars * 8);
+    zsbSnare(t, (0.08 + r * 0.3) * V); zsbSnare(t + h, (0.06 + r * 0.3) * V);
+    if (p === 0 || p === 4) zsbKick(t, 0.5 * V);
+  }
+}
+function zsbGtr(st, o, t, spb, p, chg, V) {
+  var g = o.g || "drive", h = spb / 2, ch = st.ch, r = zsbLow(ch.pc, 40), f5 = (ch.iv.length >= 3) ? ch.iv[2] : 7;
+  if (g === "none") return;
+  if (g === "riff") { if (st.rf) zsbPower(st.rf.m, t, st.rf.n * spb * (st.rf.n > 1 ? 0.95 : 0.9), (st.rf.n > 1 ? 0.5 : 0.42) * V, st.rf.n === 1); return; }
+  if (g === "kime") { var kl = zsbKimeLen(o.k, p); if (kl) zsbPower(r, t, kl * spb * 0.9, 0.5 * V, false, f5); return; }
+  if (g === "open") { if (chg || p === 4) zsbPower(r, t, spb * 3.9, 0.5 * V, false, f5); return; }
+  if (g === "drive") { if (chg) zsbPower(r, t, spb * 1.8, 0.5 * V, false, f5); else zsbPower(r, t, spb * 0.9, 0.4 * V, true, f5); return; }
+  if (g === "16") {
+    if (chg) zsbPower(r, t, spb * 1.4, 0.5 * V, false, f5); else zsbPower(r, t, h * 0.9, 0.4 * V, true, f5);
+    zsbPower(r, t + h, h * 0.9, 0.36 * V, true, f5);
+  }
+}
+function zsbClean(st, o, t, spb, p, chg, V) {
+  var c = o.c || "none"; if (c === "none") return;
+  var ch = st.ch, iv = ch.iv, base = zsbLow(ch.pc, 57) + (o.co || 0), h = spb / 2;
+  var top = (iv.length > 3) ? iv[3] : 12;
+  var nine = (iv[2] === 7 && iv[1] !== 5 && top !== 10) || (iv[1] === 3 && iv[2] === 7) ? 14 : 12;   /* 属7・減・sus4 には 9度を 入れない */
+  var ext = [0, iv[1], iv[2], top, nine, iv[1] + 12, iv[2] + 12];
+  if (c === "arp") zsbClean1(base + ext[[0, 2, 3, 4, 6, 4, 3, 2][p]], t, spb * 2.4, 0.085 * V);
+  else if (c === "arp16") {
+    var pt = [0, 2, 4, 3, 5, 4, 3, 2, 1, 2, 4, 3, 6, 4, 3, 2];
+    zsbClean1(base + ext[pt[p * 2]], t, spb * 1.4, 0.07 * V); zsbClean1(base + ext[pt[p * 2 + 1]], t + h, spb * 1.4, 0.055 * V);
+  } else if (c === "ring") {
+    if (chg) for (var j = 0; j < 4; j++) zsbClean1(base + 12 + ext[[0, 2, 3, 5][j]], t + j * 0.014, spb * 4, 0.05 * V);
+  }
+}
+function zsbBass(song, st, o, t, spb, p, V) {
+  var b = o.b || "run", ch = st.ch, r = zsbLow(ch.pc, 28), f = ch.iv[2] || 7, th = ch.iv[1];
+  if (b === "none") return;
+  if (b === "line") { if (st.bass) zsbBassN(st.bass.m, t, st.bass.n * spb * 0.92, 0.36 * V); return; }
+  if (b === "kime") { var kl = zsbKimeLen(o.k, p); if (kl) zsbBassN(r, t, kl * spb * 0.9, 0.38 * V); return; }
+  if (b === "half") { if (p === 0 || p === 4) zsbBassN(r, t, spb * 3.8, 0.36 * V); return; }
+  var sm = (b === "walk") ? [0, 12, f, 12, 0, f, th + 12, null][p] : [0, 0, 0, 0, 0, 0, 12, null][p], m;
+  if (sm === null) {   /* 小節の 終わり：次の 和音へ 半音で つなぐ */
+    var gl = song.steps.length, nx = song.steps[(st.g + 1 < gl) ? st.g + 1 : song.loop];
+    var nr = zsbLow(nx.ch.pc, 28);
+    m = (nx.ch.pc !== ch.pc) ? ((nr > r) ? nr - 1 : nr + 1) : r + (b === "walk" ? f : 0);
+  } else m = r + sm;
+  zsbBassN(m, t, spb * 0.9, (p === 0 ? 0.38 : 0.32) * V);
+}
+function zsbLead(song, st, o, t, spb, V, k) {
+  if (!st.mel) return;
+  var m = st.mel.m, n = st.mel.n, d = n * spb * 0.98, ld = o.ld || k.ld || "gtr", vn = (ld === "vn");
+  var from = (song._pe === st.g && Math.abs(song._pm - m) <= 5) ? song._pm : 0;
+  song._pm = m; song._pe = st.g + n;
+  zsbLeadN(m, t, d, 0.2 * V, from, vn ? ZSB.vn : ZSB.ld, vn);
+  if (ld === "kira") zsGlock(m + 12, t, 0.03 * V);
+  if (o.harm) zsbLeadN(zsbHarm(m, st.ch, (o.key !== undefined ? o.key : k.key), o.sc || k.sc), t, d, 0.15 * V, 0, vn ? ZSB.vn : ZSB.ld2, vn);
+  if (o.oct) zsbLeadN(m - 12, t, d, 0.15 * V, 0, ZSB.ld2, false);
+}
+/* 1歩ぶん（zsSong の play）。this＝曲 */
+function zsbPlay(st, t, spb) {
+  if (!zsbBus()) return;
+  var o = st.o, k = this.rk || {}, p = st.pos;
+  var pv = st.g > 0 ? this.steps[st.g - 1] : null;
+  var chg = (p === 0) || !pv || pv.ch.name !== st.ch.name;
+  if (p === 0) zsbTempo(spb, t, k.vol || 1);
+  zsbDrums(st, o, t, spb, p, (k.d || 1) * (o.dv || 1));
+  zsbGtr(st, o, t, spb, p, chg, (k.g || 1) * (o.gv || 1));
+  zsbClean(st, o, t, spb, p, chg, (k.c || 1) * (o.cv || 1));
+  zsbBass(this, st, o, t, spb, p, (k.b || 1));
+  zsbLead(this, st, o, t, spb, (k.l || 1) * (o.lv || 1), k);
+}
+var ZS_E = "_ _ _ _ _ _ _ _";   /* 旋律の ない 1小節 */
 
 /* =========================================================================================
-   1 ぴかぴか せんめんじょ：ハ長調 ♩=140。8分音符を はねさせる（スキップの リズム・長い＋短い）。
-   ピコピコの矩形波が 主旋律、マリンバが 裏で和音を「ポン」、ベースは はずむ。手拍子は2拍目と4拍目。 */
-var ZS1 = zsSong({ title: "ぴかぴか せんめんじょ", bpm: 140, per: 8, swing: 0.30,
-  order: ["I", "A", "A2", "B", "A", "C", "B2"],
+   1 よごれの 面：ホ短調 ♩=184。王道の 疾走。前奏は リフを ギターと ベースで そろえて（リードが 上で 歌う）、
+   A は クリーンの アルペジオと 8分の ベース、B で 1音ずつ 上がって、サビ（C）は ツーバスで 高く のばす。S は ツインギターの ソロ */
+var ZS1 = zsSong({ title: "よごれの まち", bpm: 184, per: 8, play: zsbPlay, rk: { key: 4, sc: "minor" },
+  order: ["I", "A", "B", "C", "S", "C"],
   sec: {
-    I: { ch: ["C", "G"], mel: ZL(8, 2, "c5 . g4 . c5 . e5 . | d5 . b4 . g4 . _ _") },
-    A: { ch: ["C", "Am", "F", "G", "C", "Am", "Dm-G", "C"],
-      mel: ZL(8, 8, "g4 . c5 . e5 . g5 . | a5 . g5 . e5 . c5 . | f5 . a5 . g5 . f5 . | e5 . d5 . g4 . _ _ |" +
-        " g4 . c5 . e5 . g5 . | a5 . c6 . b5 . a5 . | f5 . e5 . d5 . b4 . | c5 . . . _ _ g4 .") },
-    A2: { v: 1, ch: ["C", "Am", "F", "G", "C", "Am", "Dm-G", "C"],
-      mel: ZL(8, 8, "g4 . c5 . e5 . g5 . | a5 . g5 . e5 . c5 . | f5 . a5 . c6 . a5 . | g5 . . . _ _ g5 . |" +
-        " e5 . g5 . c6 . g5 . | a5 . c6 . e6 . c6 . | d6 . c6 . b5 . d6 . | c6 . . . _ _ _ _") },
-    B: { ch: ["F", "G", "Em", "Am", "F", "G", "E7", "Am-G"],
-      mel: ZL(8, 8, "a5 . a5 . c6 . a5 . | g5 . . . d5 . _ _ | e5 . g5 . b5 . g5 . | a5 . . . _ _ a5 b5 |" +
-        " c6 . a5 . f5 . a5 . | b5 . g5 . d5 . g5 . | g#5 . . . b5 . . . | a5 . . . g5 . . .") },
-    B2: { v: 1, ch: ["F", "G", "Em", "Am", "F", "G", "E7", "Am-G"],
-      mel: ZL(8, 8, "a5 . a5 . c6 . a5 . | g5 . . . d5 . _ _ | e5 . g5 . b5 . g5 . | a5 . . . _ _ a5 b5 |" +
-        " c6 . a5 . f5 . a5 . | b5 . g5 . d5 . g5 . | g#5 . . . b5 . . . | a5 . . . g5 . g4 .") },
-    C: { ch: ["Dm", "G", "C", "Am", "Dm", "G", "F-G", "C"],
-      mel: ZL(8, 8, "d5 d5 f5 . a5 . f5 . | g5 . d5 . b4 . d5 . | e5 e5 g5 . c6 . g5 . | a5 . e5 . c5 . e5 . |" +
-        " f5 f5 a5 . d6 . a5 . | b5 . g5 . d5 . b4 . | c5 . a4 . b4 . d5 . | c5 . . . _ _ g4 .") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I");
-    /* 打楽器：1・3拍目に足、2・4拍目に手拍子、8分ごとに シェイカー */
-    if (!intro || st.bar === 1) {
-      if (p === 0 || p === 4) zsKick(t, 0.5);
-      if (p === 2 || p === 6) zsClap(t, 0.16);
-      zsShaker(t, (p % 2) ? 0.05 : 0.08);
-      if (st.v && p === 7) zsKick(t, 0.3);
-    }
-    /* はずむベース：根音 → 5度 → 1オクターブ上 → 5度 */
-    var bl = [0, null, 2, null, 3, null, 2, 1][p];
-    if (bl !== null && !intro) zsBounce(zsCT(ch, bl, 2), t, 0.26);
-    /* マリンバ：裏拍で和音を「ポン」。C では 分散和音を 走らせる */
-    if (st.sec === "C") zsMarimba(zsCT(ch, p % 4 + (p >= 4 ? 1 : 0), 4), t, 0.10);
-    else if (p === 2 || p === 6 || intro) { zsMarimba(zsCT(ch, 0, 4), t, 0.07); zsMarimba(zsCT(ch, 1, 4), t, 0.07); zsMarimba(zsCT(ch, 2, 4), t, 0.06); }
-    /* 主旋律（矩形波）。2回目（v=1）は マリンバが 1オクターブ下で なぞる */
-    if (st.mel) {
-      zsChip(st.mel.m, t, st.mel.n * spb, intro ? 0.09 : 0.11);
-      if (st.v) zsMarimba(st.mel.m - 12, t, 0.08);
-    }
+    I: { ch: ["Em", "C", "D", "B"], g: "riff", b: "line", d: "8",
+      riff: ZL(8, 4, "e2 . e2 e2 g2 . a2 . | c3 . . . c3 b2 a2 . | d3 . d3 d3 . . f#2 . | b2 . . . . . . ."),
+      bass: ZL(8, 4, "e1 . e1 e1 g1 . a1 . | c2 . . . c2 b1 a1 . | d2 . d2 d2 . . f#1 . | b1 b1 b1 b1 b1 b1 b1 d#2"),
+      mel: ZL(8, 4, "b5 . . . a5 . g5 . | e5 . . . . . _ _ | f#5 . . . a5 . d6 . | d#6 . . . . . . .") },
+    A: { ch: ["Em", "Cmaj7", "D", "Bm", "C", "Am", "B7", "B7"], g: "drive", gv: 0.7, c: "arp", b: "run", d: "8",
+      mel: ZL(8, 8, "b4 . . . e5 . f#5 . | g5 . . . . . e5 . | f#5 . . . a5 . d5 . | d5 . . . . . _ _ |" +
+        " e5 . . . g5 . c6 . | c6 . . . b5 . a5 . | a5 . . . f#5 . d#5 . | f#5 . . . . . _ _") },
+    B: { ch: ["Am", "B", "C", "D"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "e5 . . . a5 . . . | f#5 . . . b5 . . . | g5 . . . c6 . . . | a5 . . . d6 . f#6 .") },
+    C: { ch: ["Em", "C", "G", "D", "C", "D", "B", "B"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "e6 . . . . . . b5 | e6 . . . g6 . . . | d6 . . . . . b5 . | a5 . . . . . f#5 a5 |" +
+        " g5 . . . c6 . e6 . | f#6 . . . . . e6 . | d#6 . . . . . . . | f#6 . . . . . . .") },
+    S: { ch: ["Em", "C", "D", "B", "Em", "C", "Am", "B"], g: "drive", b: "walk", d: "8", harm: true,
+      mel: ZL(8, 8, "e5 f#5 g5 a5 b5 . g5 . | c6 . b5 . g5 . e5 . | d5 f#5 a5 d6 . . a5 . | d#6 . . . b5 . f#5 . |" +
+        " g5 a5 b5 e6 . . b5 . | c6 b5 g5 e5 c5 e5 g5 c6 | e6 . d6 . c6 . a5 . | b5 . . . d#6 . f#6 .") }
   } });
 
 /* =========================================================================================
-   2 いとの すきま：ニ短調（ドリア）・12/8 ♩.=92（1拍を3つに割る＝ゆれる 3連）。
-   フルートが 旋律、ピチカートが 拍ごとに 上がって下がる（ゆりかごの ように）、タムと木魚が 足どり。 */
-var ZS2 = zsSong({ title: "いとの すきま", bpm: 138, per: 12,
-  order: ["I", "A", "B", "A", "C", "B"],
+   2 ロープの 面：ト短調 ♩=176。前奏は 3・3・2 の キメ。A は ハーフ（ゆれる ロープ）で クリーンと 動く ベースだけ、
+   2回目（A2）は 刻みと 8ビートが 入る。サビ（C）は ツーバスで 一気に 走る */
+var ZS2_A = "g5 . . . . . bb5 a5 | g5 . . . f5 . eb5 . | d5 . . . f5 . bb5 . | a5 . . . . . _ _ |" +
+  " g5 . . . d6 . . . | c6 . . . bb5 . g5 . | g5 . . . eb5 . c5 . | d5 . . . f#5 . a5 .";
+var ZS2_CH = ["Gm", "Eb", "Bb", "F", "Gm", "Eb", "Cm", "D"];
+var ZS2 = zsSong({ title: "ロープの たに", bpm: 176, per: 8, play: zsbPlay, rk: { key: 7, sc: "minor" },
+  order: ["I", "A", "B", "C", "A2", "B", "C"],
   sec: {
-    I: { ch: ["Dm", "Dm"], mel: ZL(12, 2, "_ _ _ _ _ _ _ _ _ _ _ _ | _ _ _ _ _ _ _ _ _ a4 . .") },
-    A: { ch: ["Dm", "C", "Bb", "C", "Dm", "F", "G", "A"],
-      mel: ZL(12, 8, "d5 . a4 d5 . e5 f5 . . e5 . d5 | e5 . c5 e5 . f5 g5 . . _ _ _ | f5 . d5 f5 . g5 a5 . . g5 . f5 | e5 . . c5 . . g4 . . _ _ _ |" +
-        " d5 . a4 d5 . f5 a5 . . d6 . c6 | c6 . a5 f5 . a5 c6 . . _ _ _ | b5 . . a5 . g5 f5 . e5 d5 . e5 | c#5 . . e5 . . a4 . . _ _ _") },
-    B: { v: 1, ch: ["F", "C", "Gm", "Bb", "F", "C", "Bb", "A"],
-      mel: ZL(12, 8, "a5 . . c6 . a5 g5 . f5 g5 . . | e5 . . g5 . e5 c5 . . _ _ _ | d5 . . g5 . a5 bb5 . a5 g5 . . | f5 . . d5 . . bb4 . . _ _ _ |" +
-        " a5 . . c6 . d6 c6 . a5 f5 . . | g5 . . c6 . . e5 . . _ _ _ | d6 . c6 bb5 . a5 g5 . f5 e5 . f5 | e5 . . . . . c#5 . . e5 . .") },
-    C: { v: 2, ch: ["Bb", "C", "Am", "Dm", "Bb", "C", "Gm-A", "Dm"],
-      mel: ZL(12, 8, "f4 . . bb4 . . d5 . . _ _ _ | e5 . . g5 . . c5 . . _ _ _ | c5 . . e5 . . a5 . . g5 . e5 | f5 . . . . . _ _ _ _ _ _ |" +
-        " d5 . f5 bb5 . . a5 . f5 d5 . . | e5 . g5 c6 . . bb5 . g5 e5 . . | g5 . . f5 . . e5 . . c#5 . . | d5 . . . . . _ _ _ a4 . .") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, beat = Math.floor(p / 3), sub = p % 3, ch = st.ch, intro = (st.sec === "I");
-    /* ピチカート：1拍で 根音→3度→5度、次の拍は 上から下へ（ゆりかご） */
-    var up = [0, 1, 2], dn = [3, 2, 1];
-    var k = (beat % 2 === 0) ? up[sub] : dn[sub];
-    zsPizz(zsCT(ch, k, 4), t, st.v === 2 ? 0.07 : 0.09);
-    /* 低いピチカート：1拍目と3拍目 */
-    if (sub === 0 && (beat === 0 || beat === 2)) zsPizz(zsCT(ch, beat === 0 ? 0 : 2, 2), t, 0.22);
-    /* 打楽器（C は 木魚だけで 静かに） */
-    if (st.v !== 2 && !(intro && st.bar === 0)) {
-      if (p === 0) zsKick(t, 0.35);
-      if (p === 6) zsTom(t, 140, 0.3);
-      if (p === 9) zsTom(t, 190, 0.22);
-      if (p === 11) zsTom(t, 230, 0.18);
-      if (st.v === 1 && sub !== 1) zsShaker(t, 0.05);
-    }
-    if (sub === 0 && (beat === 1 || beat === 3)) zsWood(t, 880, 0.10);
-    if (st.mel) zsFlute(st.mel.m, t, st.mel.n * spb, 0.16);
-    /* B（v=1）は フルートの 6度下に もう1本 */
-    if (st.mel && st.v === 1) zsFlute(st.mel.m - 9, t, st.mel.n * spb, 0.06);
+    I: { ch: ["Gm", "F"], g: "riff", b: "line", d: "kime", k: [0, 3, 6],
+      riff: ZL(8, 2, "g2 . . g2 . . bb2 . | f2 . . f2 . . a2 ."),
+      bass: ZL(8, 2, "g1 . . g1 . . bb1 . | f1 . . f1 . . a1 ."),
+      mel: ZL(8, 2, "d6 . . c6 . . bb5 . | c6 . . a5 . . f5 .") },
+    A: { ch: ZS2_CH, g: "none", c: "arp", b: "walk", d: "half", mel: ZL(8, 8, ZS2_A) },
+    A2: { ch: ZS2_CH, g: "drive", gv: 0.6, c: "arp", cv: 0.7, b: "walk", d: "8", mel: ZL(8, 8, ZS2_A) },
+    B: { ch: ["Eb", "F", "Gm", "D"], g: "drive", b: "run", d: "8",
+      mel: ZL(8, 4, "bb5 . . . g5 . eb5 . | c6 . . . a5 . f5 . | d6 . . . bb5 . g5 . | f#5 . . . a5 . d6 .") },
+    C: { ch: ["Gm", "Eb", "Bb", "F", "Cm", "Eb", "D", "D"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "d6 . . . . . . bb5 | g6 . . . . . f6 eb6 | f6 . . . . . d6 . | c6 . . . . . a5 c6 |" +
+        " eb6 . . . . . d6 c6 | bb5 . . . g5 . bb5 . | a5 . . . . . f#5 . | d6 . . . . . . .") }
   } });
 
 /* =========================================================================================
-   3 しゃぼんの そら：ト長調 3/4 ♩=108（ズン・チャッ・チャッ）。
-   アコーディオン（2枚のリードを少しずらす＝ミュゼット）が 旋律、チューバが1拍目、ハープが2・3拍目、トライアングル。
-   C は グロッケンが 旋律を とる。 */
-var ZS3 = zsSong({ title: "しゃぼんの そら", bpm: 108, per: 6,
-  order: ["I", "A", "A2", "B", "C", "A", "A2"],
+   3 しゃぼん玉の 面：ロ短調 ♩=172 → サビは ニ長調。クリーンの 16分の アルペジオが 主役（ふわふわ 浮かぶ）、
+   A は ライドで 軽く 走り、サビは 高い クリーンと グロッケンの きらきらを 重ねる */
+var ZS3 = zsSong({ title: "しゃぼんの そら", bpm: 172, per: 8, play: zsbPlay, rk: { key: 11, sc: "minor" },
+  order: ["I", "A", "B", "C"],
   sec: {
-    I: { ch: ["G", "D7"], mel: ZL(6, 2, "_ _ _ _ _ _ | _ _ _ _ _ _") },
-    A: { ch: ["G", "G", "C", "C", "G", "Em", "D7", "G"],
-      mel: ZL(6, 8, "d5 . . . g5 . | b5 . . . a5 g5 | e5 . . . g5 . | e5 . . . d5 c5 | b4 . . . d5 . | g5 . . . f#5 e5 | a5 . . . f#5 . | g5 . . . . .") },
-    A2: { ch: ["G", "G", "C", "Am", "D", "D7", "G", "D7"],
-      mel: ZL(6, 8, "d5 . . . g5 . | b5 . . . d6 . | e6 . . . d6 c6 | c6 . . . a5 . | f#5 . . . a5 . | c6 . . . b5 a5 | b5 . . . a5 g5 | a5 . . . . .") },
-    B: { v: 1, ch: ["Em", "Em", "Am", "Am", "D", "D", "G", "D7"],
-      mel: ZL(6, 8, "b5 . . . e6 . | d6 . . . b5 . | c6 . . . a5 . | e5 . . . . . | f#5 . . . a5 . | d6 . . . c6 . | b5 . . . a5 g5 | f#5 . . . a5 .") },
-    C: { v: 2, ch: ["C", "C", "G", "G", "Am", "D7", "G", "D7"],
-      mel: ZL(6, 8, "e5 . g5 . c6 . | e6 . . . d6 . | b5 . d6 . g5 . | d6 . . . . . | c6 . a5 . e5 . | f#5 . a5 . c6 . | b5 . . . g5 . | a5 . . . d5 .") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch;
-    /* ズン（1拍目：チューバ）・チャッ・チャッ（2・3拍目：ハープの和音） */
-    if (p === 0) zsTuba(zsCT(ch, (st.bar % 2) ? 2 : 0, 2) - ((st.bar % 2) ? 12 : 0), t, spb * 1.6, 0.22);   /* 根音と（1オクターブ下の）5度を 交互 */
-    if (p === 2 || p === 4) { zsHarp(zsCT(ch, 1, 4), t, 0.07); zsHarp(zsCT(ch, 2, 4), t, 0.06); zsHarp(zsCT(ch, 3, 4), t, 0.05); }
-    if (p === 2 || p === 4) zsNoise(t, 0.08, 0.035, 5000, 0.8);          /* ブラシ */
-    if (p === 0 && st.bar % 2 === 0) zsTri(t, 0.05);
-    if (st.v === 1 && (p === 1 || p === 3 || p === 5)) zsHarp(zsCT(ch, p === 3 ? 4 : 2, 5), t, 0.035);   /* B は きらきらの裏打ち */
-    if (st.mel) {
-      if (st.v === 2) { zsGlock(st.mel.m + 12, t, 0.09); zsAccord(st.mel.m - 12, t, st.mel.n * spb, 0.035); }
-      else zsAccord(st.mel.m, t, st.mel.n * spb, 0.07);
-    }
+    I: { ch: ["Bm", "Gmaj7"], g: "none", c: "arp16", b: "half", d: "hat", mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
+    A: { ch: ["Bm", "Gmaj7", "D", "A", "Bm", "Gmaj7", "Em7", "F#7"], g: "none", c: "arp", b: "walk", d: "ride",
+      mel: ZL(8, 8, "f#5 . . . d5 . b4 . | d5 . . . . . f#5 . | a5 . . . f#5 . d5 . | e5 . . . . . c#5 . |" +
+        " d5 . . . f#5 . b5 . | b5 . . . a5 . g5 . | g5 . . . e5 . b4 . | a#4 . . . c#5 . e5 .") },
+    B: { ch: ["Em", "F#m", "G", "A"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8",
+      mel: ZL(8, 4, "e5 . . . g5 . b5 . | f#5 . . . a5 . c#6 . | g5 . . . b5 . d6 . | e6 . . . c#6 . a5 .") },
+    C: { ch: ["D", "A", "Bm", "F#m", "G", "D", "Em", "A"], g: "open", gv: 0.8, c: "arp16", co: 12, cv: 0.8, b: "run", d: "8", harm: true, ld: "kira",
+      mel: ZL(8, 8, "f#6 . . . . . e6 d6 | e6 . . . . . c#6 . | d6 . . . . . b5 . | c#6 . . . . . a5 . |" +
+        " b5 . . . d6 . g6 . | f#6 . . . . . a5 . | g5 . . . b5 . e6 . | e6 . . . . . . .") }
   } });
 
 /* =========================================================================================
-   4 にゅるにゅる チューブ：ホ短調（ドリア）4/4 ♩=104・16分で数える（裏を すこし はねる）。
-   主役は スラップベースの はねる型。クラビが 裏で チャカッ、ブラスが 短く「パッ」、ハイハットは16分。 */
-var ZS4_EM = "e2 _ _ e3 _ e2 g2 _ a2 _ b2 _ d3 e3 _ b2";
-var ZS4_A7 = "a2 _ _ a3 _ a2 c#3 _ d3 _ e3 _ g3 a3 _ e3";
-var ZS4 = zsSong({ title: "にゅるにゅる チューブ", bpm: 208, per: 16, swing: 0.14,
-  order: ["I", "A", "B", "A2", "C"],
+   4 はみがき粉の 面：嬰ヘ短調 ♩=192。16分の ハイハットと 休みの多い リフ（チューブを しぼる）。
+   B と K は キメの 連打（全員で 同じ所を 打つ）。サビは ツーバス */
+var ZS4 = zsSong({ title: "はみがきこの こうじょう", bpm: 192, per: 8, play: zsbPlay, rk: { key: 6, sc: "minor" },
+  order: ["I", "A", "B", "C", "K", "C"],
   sec: {
-    I: { ch: ["Em7", "A7"], mel: ZL(16, 2, zsRep("_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _", 2)), bass: ZL(16, 2, ZS4_EM + " | " + ZS4_A7) },
-    A: { ch: ["Em7", "A7", "Em7", "A7", "Em7", "A7", "Em7", "A7"],
-      bass: ZL(16, 8, zsRep(ZS4_EM + " | " + ZS4_A7, 4)),
-      mel: ZL(16, 8, "_ _ _ _ b4 _ d5 _ e5 . _ d5 _ b4 _ _ | _ _ _ _ _ _ c#5 . e5 _ _ g5 . . e5 _ | _ _ _ _ b4 _ d5 _ e5 . _ g5 _ a5 _ _ | b5 . . . a5 _ g5 _ e5 . . . _ _ _ _ |" +
-        " _ _ _ _ b4 _ d5 _ e5 . _ d5 _ b4 _ _ | _ _ _ _ _ _ c#5 . e5 _ _ g5 . . e5 _ | _ _ _ _ b4 _ d5 _ e5 . _ g5 _ a5 _ _ | g5 _ g5 _ a5 _ b5 . d6 . . . _ _ _ _") },
-    A2: { v: 1, ch: ["Em7", "A7", "Em7", "A7", "Em7", "A7", "Em7", "A7"],
-      bass: ZL(16, 8, zsRep(ZS4_EM + " | " + ZS4_A7, 4)),
-      mel: ZL(16, 8, "_ _ _ _ b4 _ d5 _ e5 . _ d5 _ b4 _ _ | _ _ _ _ _ _ c#5 . e5 _ _ g5 . . e5 _ | _ _ _ _ b4 _ d5 _ e5 . _ g5 _ a5 _ _ | b5 . . . a5 _ g5 _ e5 . . . _ _ _ _ |" +
-        " _ _ _ _ b4 _ d5 _ e5 . _ d5 _ b4 _ _ | _ _ _ _ _ _ c#5 . e5 _ _ g5 . . e5 _ | _ _ _ _ b4 _ d5 _ e5 . _ g5 _ a5 _ _ | g5 _ g5 _ a5 _ b5 . d6 . . . _ _ _ _") },
-    B: { ch: ["Cmaj7", "Bm7", "Am7", "B7", "Cmaj7", "Bm7", "Am7", "B7"],
-      bass: ZL(16, 8, zsRep("c3 _ _ c3 g2 _ c3 _ e3 _ g3 _ c3 _ b2 _ | b2 _ _ b2 f#2 _ b2 _ d3 _ f#3 _ b2 _ a2 _ | a2 _ _ a2 e2 _ a2 _ c3 _ e3 _ a2 _ g2 _ | b2 _ _ b2 f#2 _ b2 _ d#3 _ f#3 _ a3 _ f#3 _", 2)),
-      mel: ZL(16, 8, "e5 . . . g5 . . . b5 . . . a5 . g5 . | f#5 . . . . . _ _ d5 _ e5 _ f#5 _ a5 _ | g5 . . . e5 . . . c5 . . . e5 . g5 . | f#5 . . . . . . . d#5 _ f#5 _ a5 _ b5 _ |" +
-        " c6 . . . b5 . . . g5 . . . e5 . g5 . | a5 . . . f#5 . . . d5 _ e5 _ f#5 _ d5 _ | e5 . . . c5 . . . a4 _ c5 _ e5 _ a5 _ | b5 . . . . . . . _ _ _ _ _ _ _ _") },
-    C: { v: 2, ch: ["Em7", "Em7", "A7", "A7", "Em7", "Em7", "A7", "A7"],
-      bass: ZL(16, 8, ZS4_EM + " | " + ZS4_EM + " | " + ZS4_A7 + " | " + ZS4_A7 + " | " + ZS4_EM + " | " + ZS4_EM + " | " + ZS4_A7 + " | " + ZS4_A7),
-      mel: ZL(16, 8, zsRep("_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _", 4) + " | e5 _ _ e5 _ _ e5 _ _ _ g5 _ _ e5 _ _ | _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ |" +
-        " a5 _ _ a5 _ _ a5 _ _ _ c#6 _ _ a5 _ _ | b5 . . . . . . . _ _ _ _ _ _ _ _") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I");
-    /* ドラム：足は 1拍目と「3拍目の手前」、スネアは2・4拍目＋小さな ゴースト、ハイハット16分（4つ目ごとに強く） */
-    if (p === 0 || p === 7 || p === 10) zsKick(t, p === 0 ? 0.55 : 0.4);
-    if (p === 4 || p === 12) zsSnare(t, 0.22);
-    if (p === 6 || p === 15) zsSnare(t, 0.05);
-    if (!(intro && st.bar === 0)) zsHat(t, (p % 4 === 2) ? 0.07 : 0.035, p === 14);
-    if (st.bass) zsSlap(st.bass.m, t, st.bass.n * spb, 0.22);
-    /* クラビ：裏で チャカッ（C の前半は クラビが主役） */
-    if (p === 2 || p === 5 || p === 10 || p === 13 || (st.v === 2 && (p === 7 || p === 15))) {
-      for (var k = 1; k < 4; k++) zsClav(zsCT(ch, k, 4), t, st.v === 2 ? 0.07 : 0.05);
-    }
-    if (st.mel) {
-      zsBrass(st.mel.m, t, Math.min(st.mel.n, 4) * spb, 0.07);
-      if (st.v === 1) zsBrass(st.mel.m - 5, t, Math.min(st.mel.n, 4) * spb, 0.04);   /* 2回目は 4度下の ハモリ */
-    }
+    I: { ch: ["F#m", "D-E"], g: "riff", b: "line", d: "16",
+      riff: ZL(8, 2, "f#2 . _ f#2 _ f#2 a2 b2 | d3 . _ d3 e3 . _ e3"),
+      bass: ZL(8, 2, "f#1 . _ f#1 _ f#1 a1 b1 | d2 . _ d2 e2 . _ e2"),
+      mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
+    A: { ch: ["F#m", "D", "E", "C#m", "F#m", "D", "Bm", "C#"], g: "drive", gv: 0.7, c: "arp16", cv: 0.6, b: "run", d: "16",
+      mel: ZL(8, 8, "c#5 . . c#5 . . e5 . | f#5 . . . e5 . d5 . | e5 . . e5 . . g#5 . | g#5 . . . . . _ _ |" +
+        " a5 . . a5 . . c#6 . | d6 . . . c#6 . a5 . | b5 . . . f#5 . d5 . | f5 . . . g#5 . c#6 .") },
+    B: { ch: ["D", "E", "F#m", "C#7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6],
+      mel: ZL(8, 4, "a5 . . . . . b5 . | b5 . . . . . c#6 . | c#6 . . . . . e6 . | f6 . . . . . . .") },
+    C: { ch: ["F#m", "D", "A", "E", "F#m", "D", "Bm-C#7", "C#7"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "c#6 . . . . . . a5 | f#6 . . . . . e6 d6 | e6 . . . . . c#6 . | b5 . . . . . g#5 b5 |" +
+        " c#6 . . . e6 . f#6 . | f#6 . . . . . d6 . | d6 . . . c#6 . . . | g#5 . . . . . . .") },
+    K: { ch: ["F#m", "F#m", "D", "E"], g: "kime", b: "kime", d: "kime", k: [0, 2, 3, 5, 6],
+      mel: ZL(8, 4, ZS_E + " | " + ZS_E + " | a5 b5 c#6 d6 e6 f#6 e6 d6 | e6 . . . . . g#5 b5") }
   } });
 
 /* =========================================================================================
-   5 まっくら どうくつ：イ短調（ときどき リディアの ♯4）4/4 ♩=66。ドラムなし。
-   オルゴールが 旋律と 分散和音、やわらかい パッドが 床、ときどき しずくの音。C は 音を 減らして 静まりかえる。 */
-var ZS5 = zsSong({ title: "まっくら どうくつ", bpm: 66, per: 8,
-  order: ["I", "A", "B", "A", "C"],
+   5 くらい ランタンの 面：嬰ハ短調 ♩=170。ベースが 半音ずつ 下がる（C#→C→B→A#…）暗い 前奏と A。
+   ドラムは タムで 進み、刻みは 入れずに クリーンだけ。B から 刻みが 入り、サビは 8ビートで 開く */
+var ZS5 = zsSong({ title: "ランタンの どうくつ", bpm: 170, per: 8, play: zsbPlay, rk: { key: 1, sc: "minor" },
+  order: ["I", "A", "B", "C"],
   sec: {
-    I: { ch: ["Am", "Am"], mel: ZL(8, 2, "_ _ _ _ _ _ _ _ | _ _ _ _ _ _ _ _") },
-    A: { ch: ["Fmaj7", "G", "Em", "Am", "Dm7", "E7", "Am", "Am"],
-      mel: ZL(8, 8, "e6 . . . c6 . a5 . | b5 . . . d6 . g5 . | g5 . . . b5 . e6 . | c6 . . . . . _ _ | f6 . . . e6 . d6 . | g#5 . . . b5 . d6 . | c6 . b5 . a5 . e5 . | a5 . . . . . _ _") },
-    B: { v: 1, ch: ["Bbmaj7", "Bbmaj7", "Am7", "Am7", "Gm7", "C7", "Fmaj7", "E7"],
-      mel: ZL(8, 8, "d6 . . . f6 . . . | e6 . d6 . c6 . a5 . | c6 . . . e6 . . . | g6 . . . e6 . . . | f6 . . . d6 . bb5 . | e6 . . . c6 . g5 . | a5 . . . c6 . e6 . | d6 . . . b5 . g#5 .") },
-    C: { v: 2, ch: ["Am", "F", "Am", "E", "Am", "F", "Dm", "E7"],
-      mel: ZL(8, 8, "a5 . . . . . . . | c6 . . . . . . . | e6 . . . . . . . | g#5 . . . . . . . | a5 . c6 . e6 . a6 . | g6 . . . f6 . . . | f6 . e6 . d6 . c6 . | b5 . . . . . _ _") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch;
-    if (p === 0) {   /* パッド：小節いっぱい 和音を のばす */
-      zsPad(zsCT(ch, 0, 3), t, spb * 8, 0.035, 700); zsPad(zsCT(ch, 1, 3), t, spb * 8, 0.03, 700); zsPad(zsCT(ch, 2, 3), t, spb * 8, 0.028, 700);
-    }
-    /* オルゴールの 分散和音（C は 1拍に1つだけ） */
-    var arp = [0, 2, 4, 2, 1, 2, 4, 2];
-    if (st.sec !== "I" && (st.v !== 2 || p % 2 === 0)) zsBox(zsCT(ch, arp[p], 4), t, 0.045);
-    if (st.mel) zsBox(st.mel.m, t, 0.11);
-    if (st.v === 1 && p === 0) zsTone({ hz: zsHz(zsCT(ch, 0, 2)), t: t, dur: 2.5, vol: 0.10, type: "sine", atk: 0.003, decay: 0.03, rel: 0.3, send: 0.4 });   /* 低い鐘 */
-    /* しずく（決まった所で ときどき） */
-    if ((st.i * 7 + st.bar * 3) % 23 === 0) zsDrip(t + spb * 0.5, 0.05);
+    I: { ch: ["C#m", "C#m", "C#m7", "F#"], g: "none", c: "arp", b: "line", d: "tom",
+      bass: ZL(8, 4, "c#2 . . . . . . . | c2 . . . . . . . | b1 . . . . . . . | a#1 . . . . . . ."),
+      mel: ZL(8, 4, zsRep(ZS_E, 4)) },
+    A: { ch: ["C#m", "C#m", "C#m7", "F#", "A", "G#7", "C#m", "G#7"], g: "none", c: "arp", b: "line", d: "tom",
+      bass: ZL(8, 8, zsRep("c#2 c#2 c#2 c#2 c#2 c#2 c#2 c#2", 1) + " | " + zsRep("c2 c2 c2 c2 c2 c2 c2 c2", 1) + " | " +
+        zsRep("b1 b1 b1 b1 b1 b1 b1 b1", 1) + " | " + zsRep("a#1 a#1 a#1 a#1 a#1 a#1 a#1 a#1", 1) + " | " +
+        zsRep("a1 a1 a1 a1 a1 a1 a1 a1", 1) + " | " + zsRep("g#1 g#1 g#1 g#1 g#1 g#1 g#1 g#1", 1) + " | " +
+        zsRep("c#2 c#2 c#2 c#2 c#2 c#2 c#2 c#2", 1) + " | g#1 g#1 g#1 g#1 g#1 g#1 c2 d#2"),
+      mel: ZL(8, 8, "g#4 . . . c#5 . e5 . | g#5 . . . . . e5 . | e5 . . . b4 . c#5 . | c#5 . . . a#4 . f#4 . |" +
+        " e5 . . . a5 . c#6 . | c6 . . . . . g#5 f#5 | e5 . . . . . g#5 . | g#5 . . . . . _ _") },
+    B: { ch: ["A", "A#dim", "B", "G#7"], g: "drive", b: "run", d: "8",
+      mel: ZL(8, 4, "c#6 . . . e6 . . . | c#6 . . . e6 . . . | d#6 . . . f#6 . . . | f#6 . . . . . d#6 .") },
+    C: { ch: ["C#m", "A", "E", "B", "C#m", "A", "F#m-G#7", "G#7"], g: "open", c: "ring", b: "run", d: "8", harm: true,
+      mel: ZL(8, 8, "e6 . . . . . . c#6 | c#6 . . . . . e6 . | e6 . . . . . b5 . | d#6 . . . . . f#6 . |" +
+        " g#6 . . . . . . . | e6 . . . . . c#6 . | c#6 . . . c6 . . . | d#6 . . . . . . .") }
   } });
 
 /* =========================================================================================
-   6 ねばねば ガムの おか：変ロ長調 2/4 ♩=120（16分で数える）。トリオ（B）は 変ホ長調へ 上がる。
-   トランペットが 旋律（タッカ の付点）、チューバが「ブン・パッ」、小太鼓が マーチの 刻み、グロッケンが 2回目を なぞる。 */
-var ZS6 = zsSong({ title: "ねばねば ガムの おか", bpm: 240, per: 8,
-  order: ["I", "A", "B", "C", "A2", "B"],
+   6 ガムの 面：イ短調 ♩=188。ベースと ギターが 同じ リフを ねばっこく 弾く 前奏、A は 動く ベース（walk）。
+   2回目の サビ（C2）は 1音 上の ロ短調へ 転調（M の 1小節で F#7 の キメ）、T で 半音ずつ もどって 頭へ */
+var ZS6 = zsSong({ title: "ガムの おか", bpm: 188, per: 8, play: zsbPlay, rk: { key: 9, sc: "minor" },
+  order: ["I", "A", "C", "A", "M", "C2", "T"],
   sec: {
-    I: { ch: ["Bb", "F7"], mel: ZL(8, 2, "_ _ _ _ _ _ _ _ | _ _ _ _ _ _ _ _") },
-    A: { ch: ["Bb", "Bb", "F", "F", "F7", "F7", "Bb", "Bb", "Bb", "Bb", "Eb", "Eb", "Bb", "F7", "Bb", "Bb"],
-      mel: ZL(8, 16, "f4 . . g4 a4 . bb4 . | d5 . . . bb4 . . . | c5 . . d5 c5 . a4 . | f4 . . . _ _ f4 g4 |" +
-        " a4 . . bb4 c5 . eb5 . | d5 . c5 . a4 . f4 . | bb4 . . c5 d5 . f5 . | bb5 . . . _ _ f5 . |" +
-        " d5 . . eb5 f5 . d5 . | bb4 . . c5 d5 . bb4 . | g5 . . f5 eb5 . bb4 . | g4 . . . _ _ g4 a4 |" +
-        " bb4 . . c5 d5 . f5 . | eb5 . . d5 c5 . a4 . | bb4 . d5 . f5 . d5 . | bb4 . . . _ _ _ _") },
-    A2: { v: 1, ch: ["Bb", "Bb", "F", "F", "F7", "F7", "Bb", "Bb", "Bb", "Bb", "Eb", "Eb", "Bb", "F7", "Bb", "Bb"],
-      mel: ZL(8, 16, "f4 . . g4 a4 . bb4 . | d5 . . . bb4 . . . | c5 . . d5 c5 . a4 . | f4 . . . _ _ f4 g4 |" +
-        " a4 . . bb4 c5 . eb5 . | d5 . c5 . a4 . f4 . | bb4 . . c5 d5 . f5 . | bb5 . . . _ _ f5 . |" +
-        " d5 . . eb5 f5 . d5 . | bb4 . . c5 d5 . bb4 . | g5 . . f5 eb5 . bb4 . | g4 . . . _ _ g4 a4 |" +
-        " bb4 . . c5 d5 . f5 . | eb5 . . d5 c5 . a4 . | bb4 . d5 . f5 . d5 . | bb4 . . . _ _ _ _") },
-    B: { v: 2, ch: ["Eb", "Eb", "Bb7", "Bb7", "Bb7", "Bb7", "Eb", "Eb", "Ab", "Ab", "Eb", "Eb", "Bb7", "Bb7", "Eb", "F7"],
-      mel: ZL(8, 16, "g4 . . . bb4 . . . | eb5 . . . . . d5 eb5 | f5 . . . d5 . . . | bb4 . . . . . _ _ |" +
-        " ab4 . . . c5 . . . | f5 . . . eb5 . d5 . | eb5 . . . g5 . . . | g5 . . . _ _ g5 ab5 |" +
-        " c6 . . . ab5 . . . | eb5 . . . c5 . . . | bb4 . . . eb5 . . . | g5 . . . . . f5 eb5 |" +
-        " d5 . . . f5 . . . | ab5 . . . g5 . f5 . | eb5 . g5 . bb5 . g5 . | f5 . . . . . _ _") },
-    C: { v: 3, ch: ["F7", "F7", "F7", "F7"], mel: ZL(8, 4, zsRep("_ _ _ _ _ _ _ _", 4)) }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I");
-    /* 小太鼓：タ・タタ・タ・タタ。前奏と C は ロール（16分を つめる） */
-    if (intro || st.v === 3) {
-      zsSnare(t, (p % 4 === 0) ? 0.16 : 0.08);
-      if (st.v === 3 && (p === 3 || p === 7)) zsSnare(t + spb * 0.5, 0.07);
-      if (st.v === 3 && p === 0) zsTimp(t, zsCT(ch, (st.bar % 2) ? 2 : 0, 2), 0.25);
-    } else {
-      if (p === 0 || p === 4) zsKick(t, 0.45);
-      if (p === 2 || p === 6 || p === 7) zsSnare(t, p === 7 ? 0.08 : 0.14);
-      if (p === 0 && st.bar % 4 === 0) zsCym(t, 0.06);
-    }
-    if (!intro) {
-      /* ブン（チューバ：根音と5度を 交互）・パッ（和音を短く） */
-      if (p === 0) zsTuba(zsCT(ch, (st.bar % 2) ? 2 : 0, 2) - ((st.bar % 2) ? 12 : 0), t, spb * 1.8, 0.24);
-      if (p === 4 && st.v !== 3) { for (var k = 0; k < 3; k++) zsBrass(zsCT(ch, k, 4), t, spb * 1.2, 0.025); }
-    }
-    if (st.mel) {
-      zsBrass(st.mel.m, t, st.mel.n * spb, st.v === 2 ? 0.075 : 0.09);
-      if (st.v === 1 || st.v === 2) zsGlock(st.mel.m + 12, t, 0.07);   /* 2回目と トリオは グロッケンが なぞる */
-    }
+    I: { ch: ["Am", "Am"], g: "riff", b: "line", d: "8",
+      riff: ZL(8, 2, "a2 . a2 c3 . a2 d3 d#3 | e3 . d3 c3 . a2 g2 g#2"),
+      bass: ZL(8, 2, "a1 . a1 c2 . a1 d2 d#2 | e2 . d2 c2 . a1 g1 g#1"),
+      mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
+    A: { ch: ["Am", "F", "C", "G", "Am", "F", "Dm", "E"], g: "drive", gv: 0.6, c: "arp", b: "walk", d: "8",
+      mel: ZL(8, 8, "a4 . c5 . e5 . a5 . | a5 . . . g5 . f5 . | e5 . . . g5 . c6 . | b5 . . . . . _ _ |" +
+        " c6 . . . b5 . a5 . | a5 . . . c6 . f6 . | f6 . . . e6 . d6 . | e6 . . . . . b5 .") },
+    C: { ch: ["F", "G", "Em", "Am", "F", "G", "E", "E"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "c6 . . . . . a5 . | d6 . . . . . b5 . | e6 . . . . . g6 . | e6 . . . . . . . |" +
+        " f6 . . . e6 . c6 . | d6 . . . . . g6 . | g#6 . . . . . e6 . | b5 . . . . . . .") },
+    M: { ch: ["F#7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6], fill: false,
+      mel: ZL(8, 1, "c#6 . . c#6 . . a#5 .") },
+    C2: { ch: ["G", "A", "F#m", "Bm", "G", "A", "F#", "F#"], g: "open", c: "ring", b: "run", d: "2b", harm: true, key: 11,
+      mel: ZL(8, 8, "d6 . . . . . b5 . | e6 . . . . . c#6 . | f#6 . . . . . a6 . | f#6 . . . . . . . |" +
+        " g6 . . . f#6 . d6 . | e6 . . . . . a6 . | a#6 . . . . . f#6 . | c#6 . . . . . . .") },
+    T: { ch: ["F", "G"], g: "open", b: "run", d: "8",
+      mel: ZL(8, 2, "a5 . . . c6 . f6 . | g5 . . . b5 . d6 .") }
   } });
 
 /* =========================================================================================
-   7 むしばの しろ：ハ短調（和声）4/4 ♩=144・16分で数える。重く 熱く。
-   パイプオルガンが 和音を のばし、シンセベースが 16分で 刻み、ティンパニが 落ちる。旋律は 熱い ブラス、
-   C は オルガンと 合唱だけに 落として、最後に また 刻みが もどる。 */
-var ZS7 = zsSong({ title: "むしばの しろ", bpm: 288, per: 16,
-  order: ["I", "A", "B", "A2", "C", "B"],
+   7 むしばの しろ 1：ハ短調（和声的短音階）♩=196。いちばん 速い。前奏から 16分の 刻みと ツーバス、
+   B は 減和音を はさんで 上がり、ソロ（S）は シ（導音）を 効かせた 速い ツインギター */
+var ZS7 = zsSong({ title: "むしばの しろ", bpm: 196, per: 8, play: zsbPlay, rk: { key: 0, sc: "minor" },
+  order: ["I", "A", "B", "C", "S", "C"],
   sec: {
-    I: { ch: ["Cm", "Cm"], mel: ZL(16, 2, zsRep("_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _", 2)) },
-    A: { ch: ["Cm", "Ab", "Fm", "G", "Cm", "Ab", "Bb", "G"],
-      mel: ZL(16, 8, "c5 . . . . . . . g4 . . . c5 . eb5 . | f5 . . . eb5 . . . c5 . . . ab4 . . . | ab5 . . . g5 . f5 . c5 . . . f5 . g5 . | g5 . . . . . . . _ _ d5 eb5 f5 . g5 . |" +
-        " c6 . . . . . . . bb5 . . . g5 . eb5 . | ab5 . . . . . g5 . f5 . . . eb5 . . . | d5 . . . f5 . . . bb5 . . . ab5 . g5 . | b4 . . . . . . . d5 . . . f5 . g5 .") },
-    A2: { v: 1, ch: ["Cm", "Ab", "Fm", "G", "Cm", "Ab", "Bb", "G"],
-      mel: ZL(16, 8, "c5 . . . . . . . g4 . . . c5 . eb5 . | f5 . . . eb5 . . . c5 . . . ab4 . . . | ab5 . . . g5 . f5 . c5 . . . f5 . g5 . | g5 . . . . . . . _ _ d5 eb5 f5 . g5 . |" +
-        " c6 . . . . . . . bb5 . . . g5 . eb5 . | ab5 . . . . . g5 . f5 . . . eb5 . . . | d5 . . . f5 . . . bb5 . . . ab5 . g5 . | b4 . . . . . . . d5 . . . f5 . g5 .") },
-    B: { ch: ["Ab", "Bb", "Gm", "Cm", "Fm", "Db", "G", "G"],
-      mel: ZL(16, 8, "c6 . . . . . . . ab5 . . . eb5 . . . | d6 . . . . . . . bb5 . . . f5 . . . | g5 . . . bb5 . . . d6 . . . c6 . bb5 . | c6 . . . . . . . . . . . _ _ _ _ |" +
-        " c6 . . . ab5 . . . f5 . . . ab5 . c6 . | db6 . . . . . c6 . ab5 . . . f5 . . . | b5 . . . . . . . g5 . . . d5 . . . | f5 . . . eb5 . . . d5 . . . b4 . . .") },
-    C: { v: 2, ch: ["Cm", "Cm", "Ab", "Ab", "Fm", "Fm", "G", "G"],
-      mel: ZL(16, 8, "g5 . . . . . . . . . . . . . . . | eb5 . . . . . . . . . . . . . . . | c5 . . . . . . . . . . . . . . . | eb5 . . . . . . . . . . . . . . . |" +
-        " f5 . . . . . . . . . . . . . . . | ab5 . . . . . . . . . . . . . . . | g5 . . . . . . . . . . . . . . . | b4 . . . . . . . d5 . . . f5 . g5 .") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I"), calm = (st.v === 2 && st.bar < 6);
-    /* オルガン：小節の頭で 和音を のばす（C は 2小節ぶん 重く） */
-    if (p === 0 && (!calm || st.bar % 2 === 0)) {
-      var d = spb * (calm ? 30 : 15);
-      zsOrgan(zsCT(ch, 0, 3), t, d, 0.05); zsOrgan(zsCT(ch, 1, 3), t, d, 0.04); zsOrgan(zsCT(ch, 2, 3), t, d, 0.04); zsOrgan(zsCT(ch, 0, 4), t, d, 0.03);
-    }
-    /* ティンパニ：前奏は 打ち続けて ためる、ほかは 1小節の頭と 3拍目の手前 */
-    if (intro) { if (p % 2 === 0) zsTimp(t, 36 + (p >= 12 ? 7 : 0), 0.12 + p * 0.012); }
-    else if (!calm && (p === 0 || p === 10)) zsTimp(t, zsCT(ch, 0, 1) + 12, 0.28);
-    if (calm) {
-      if (st.mel) zsChoir(st.mel.m, t, st.mel.n * spb, 0.07);
-      if (p === 0) zsChoir(zsCT(ch, 0, 3), t, spb * 16, 0.04);
-      return;
-    }
-    if (intro) return;
-    /* 16分の刻み（根音・根音・オクターブ…） */
-    var pat = [0, 0, 12, 0, 0, 12, 0, 7, 0, 0, 12, 0, 0, 12, 7, 12];
-    zsSynBass(zsCT(ch, 0, 1) + 12 + pat[p], t, spb * 0.9, 0.12);
-    if (p === 0 || p === 8 || p === 11) zsKick(t, 0.55);
-    if (p === 4 || p === 12) zsSnare(t, 0.24);
-    if (p % 2 === 0) zsHat(t, 0.03, false);
-    if (p === 0 && st.bar % 4 === 0) zsCym(t, 0.07);
-    if (st.mel) {
-      zsBrass(st.mel.m, t, st.mel.n * spb, 0.08);
-      zsBrass(st.mel.m - 12, t, st.mel.n * spb, 0.045);
-      if (st.v === 1) zsChoir(st.mel.m, t, st.mel.n * spb, 0.04);   /* 2回目は 合唱も 重ねる */
-    }
+    I: { ch: ["Cm", "Ab", "Fm", "G"], g: "16", b: "run", d: "2b",
+      mel: ZL(8, 4, "c6 . . . . . b5 . | c6 . . . eb6 . . . | f6 . . . . . eb6 . | d6 . . . b5 . g5 .") },
+    A: { ch: ["Cm", "Cm", "Ab", "Bb", "Fm", "G", "Cm", "G"], g: "drive", gv: 0.7, c: "arp", b: "run", d: "8",
+      mel: ZL(8, 8, "g5 . . . . . c6 . | eb6 . . . d6 . c6 . | c6 . . . . . ab5 . | bb5 . . . d6 . f6 . |" +
+        " f6 . . . eb6 . c6 . | d6 . . . b5 . g5 . | c6 . . . g5 . eb5 . | d5 . . . . . _ _") },
+    B: { ch: ["Ab", "Bb", "Bdim", "G"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "eb6 . . . c6 . ab5 . | f6 . . . d6 . bb5 . | f6 . . . d6 . b5 . | g5 . . . b5 . d6 .") },
+    C: { ch: ["Cm", "Ab", "Eb", "Bb", "Fm", "Ab", "G", "G"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "c6 . . . eb6 . g6 . | g6 . . . . . f6 eb6 | eb6 . . . . . bb5 . | d6 . . . . . f6 . |" +
+        " f6 . . . . . ab6 . | eb6 . . . c6 . ab5 . | b5 . . . d6 . f6 . | g6 . . . . . . .") },
+    S: { ch: ["Cm", "Ab", "Fm", "G", "Cm", "Ab", "Bdim", "G"], g: "16", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "c6 b5 c6 d6 eb6 d6 c6 g5 | ab5 g5 ab5 c6 eb6 c6 ab5 eb5 | f5 g5 ab5 c6 f6 eb6 c6 ab5 | b5 . d6 . f6 . g6 . |" +
+        " g6 f6 eb6 d6 c6 . g5 . | ab5 c6 eb6 ab6 . . g6 . | f6 d6 b5 ab5 f5 ab5 b5 d6 | b5 . . . . . . .") }
   } });
 
 /* =========================================================================================
-   8 むしばの しろ 2・3（城の おく）：ニ短調 4/4 ♩=132・16分で数える（第3版 2026-12-08 夜）。
-   城1（ZS7 オルガンと 熱い ブラス）より 軽く 速足の「しのびこむ 行進」。ピコピコ（矩形波）の 分散和音が 16分で 走り、
-   ピチカートの ベースが 8分で 歩く。旋律は フルートと ピコピコを 重ねる。B は ストリングスの パッドが 広がる */
-var ZS8 = zsSong({ title: "しろの おく", bpm: 264, per: 16,
-  order: ["I", "A", "B", "A2"],
+   8 むしばの しろ 2・3（城の おく）：変ロ短調 ♩=180。リードは バイオリン（ギタリストが 持ちかえる 作風）。
+   タムの 前奏 → 8ビートの A → 16分の B → ツーバスの サビ。ソロ（S）だけ ギターに もどして ハモる */
+var ZS8 = zsSong({ title: "しろの おく", bpm: 180, per: 8, play: zsbPlay, rk: { key: 10, sc: "minor", ld: "vn" },
+  order: ["I", "A", "B", "C", "S", "C"],
   sec: {
-    I: { ch: ["Dm", "A"], mel: ZL(16, 2, zsRep("_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _", 2)) },
-    A: { ch: ["Dm", "Bb", "C", "A", "Dm", "Gm", "A", "A"],
-      mel: ZL(16, 8, "d5 . . . a4 . . . d5 . f5 . e5 . d5 . | f5 . . . . . . . d5 . . . bb4 . . . | e5 . . . g5 . . . c6 . . . bb5 . a5 . | a5 . . . . . . . _ _ _ _ e5 . c#5 . |" +
-        " d5 . . . f5 . . . a5 . . . d6 . . . | bb5 . . . a5 . g5 . d5 . . . g5 . bb5 . | a5 . . . g5 . f5 . e5 . . . c#5 . . . | a4 . . . . . . . _ _ _ _ _ _ _ _") },
-    A2: { v: 1, ch: ["Dm", "Bb", "C", "A", "Dm", "Gm", "A", "A"],
-      mel: ZL(16, 8, "d5 . . . a4 . . . d5 . f5 . e5 . d5 . | f5 . . . . . . . d5 . . . bb4 . . . | e5 . . . g5 . . . c6 . . . bb5 . a5 . | a5 . . . . . . . _ _ _ _ e5 . c#5 . |" +
-        " d5 . . . f5 . . . a5 . . . d6 . . . | bb5 . . . a5 . g5 . d5 . . . g5 . bb5 . | a5 . . . g5 . f5 . e5 . . . c#5 . . . | a4 . . . . . . . _ _ _ _ _ _ _ _") },
-    B: { v: 2, ch: ["Bb", "C", "Am", "Dm", "Gm", "Eb", "A", "A"],
-      mel: ZL(16, 8, "f5 . . . . . . . bb5 . . . a5 . g5 . | g5 . . . . . . . c6 . . . bb5 . a5 . | a5 . . . e5 . . . c5 . . . e5 . a5 . | f5 . . . . . . . . . . . _ _ _ _ |" +
-        " g5 . . . bb5 . . . d6 . . . c6 . bb5 . | bb5 . . . g5 . . . eb5 . . . g5 . bb5 . | a5 . . . . . . . e5 . . . c#5 . e5 . | a5 . . . . . . . _ _ _ _ _ _ _ _") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I");
-    if (intro) { if (p % 4 === 0) zsTom(t, 110 - p * 2, 0.18); if (p === 12) zsSnare(t, 0.1); return; }
-    /* ピコピコの 分散和音（16分・小さく） */
-    zsChip(zsCT(ch, [0, 1, 2, 3, 2, 1][p % 6], 4), t, spb * 0.9, 0.022);
-    /* ピチカートの ベース（8分で 根音と 5度） */
-    if (p % 2 === 0) zsPizz(zsCT(ch, (p % 8 === 4) ? 2 : 0, 2), t, 0.16);
-    if (st.v === 2 && p === 0) zsPad(zsCT(ch, 0, 3), t, spb * 16, 0.05, 1800);
-    if (p === 0 || p === 8) zsKick(t, 0.42);
-    if (p === 4 || p === 12) zsSnare(t, 0.16);
-    if (p % 2 === 1) zsHat(t, 0.025, false);
-    if (st.mel) {
-      zsFlute(st.mel.m, t, st.mel.n * spb, 0.07);
-      zsChip(st.mel.m, t, st.mel.n * spb, st.v === 1 ? 0.04 : 0.03);
-    }
+    I: { ch: ["Bbm", "Gb-F"], g: "none", c: "arp", b: "half", d: "tom",
+      mel: ZL(8, 2, "f6 . . . . . . . | db6 . . . c6 . . .") },
+    A: { ch: ["Bbm", "Gb", "Db", "Ab", "Bbm", "Gb", "Ebm", "F"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8",
+      mel: ZL(8, 8, "f5 . . . bb5 . c6 . | db6 . . . . . bb5 . | ab5 . . . f5 . db5 . | eb5 . . . . . c5 . |" +
+        " db5 . . . f5 . bb5 . | bb5 . . . ab5 . gb5 . | gb5 . . . eb5 . bb4 . | a4 . . . c5 . f5 .") },
+    B: { ch: ["Gb", "Ab", "Fsus4", "F"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "bb5 . . . db6 . . . | c6 . . . eb6 . . . | bb5 . . . c6 . . . | a5 . . . c6 . f6 .") },
+    C: { ch: ["Bbm", "Gb", "Db", "Ab", "Ebm", "Gb", "F", "F"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "f6 . . . . . db6 . | db6 . . . . . bb5 db6 | f6 . . . . . ab6 . | eb6 . . . . . c6 . |" +
+        " gb6 . . . . . f6 eb6 | db6 . . . . . bb5 . | c6 . . . . . a5 . | f6 . . . . . . .") },
+    S: { ch: ["Bbm", "Gb", "Ebm", "F", "Bbm", "Gb", "Ab", "F"], g: "16", b: "walk", d: "2b", harm: true, ld: "gtr",
+      mel: ZL(8, 8, "bb5 c6 db6 f6 bb6 . f6 . | gb6 f6 db6 bb5 gb5 bb5 db6 gb6 | f6 . eb6 . db6 . bb5 . | a5 c6 f6 a6 . . f6 . |" +
+        " f6 eb6 db6 c6 bb5 . f5 . | gb5 bb5 db6 gb6 . . f6 . | eb6 c6 ab5 eb5 c5 eb5 ab5 c6 | a5 . . . . . . .") }
   } });
 
 /* =========================================================================================
-   9 むしばの しろ 4（おうの へや・6体との 再戦）：ヘ短調 4/4 ♩=100・16分で数える（第3版 2026-12-08 夜）。
-   いちばん 重い。オルガンと 合唱が 和音を のばし、シンセベースは 2分音符で 沈み、ティンパニと タムが 遠くで 鳴る。
-   旋律は 合唱と 低い ブラス。前奏は ティンパニの ロールで ためる */
-var ZS9 = zsSong({ title: "おうの へや", bpm: 200, per: 16,
-  order: ["I", "A", "B", "A2", "B"],
+   9 むしばの しろ 4（おうの へや・6体との 再戦）：ヘ短調 ♩=186。いちばん 重い。前奏は 低い リードに
+   オクターブ下を 重ね、16分の 刻みと ツーバス。サビは 高い所で のばし、ソロは ハモリで 駆け上がる */
+var ZS9 = zsSong({ title: "おうの へや", bpm: 186, per: 8, play: zsbPlay, rk: { key: 5, sc: "minor" },
+  order: ["I", "A", "C", "S", "C"],
   sec: {
-    I: { ch: ["Fm", "C"], mel: ZL(16, 2, zsRep("_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _", 2)) },
-    A: { ch: ["Fm", "Db", "Bbm", "C", "Fm", "Db", "Eb", "C"],
-      mel: ZL(16, 8, "f5 . . . . . . . c5 . . . f5 . ab5 . | ab5 . . . . . . . f5 . . . db5 . . . | bb5 . . . . . . . db6 . . . c6 . bb5 . | c6 . . . . . . . . . . . _ _ _ _ |" +
-        " f5 . . . ab5 . . . c6 . . . f6 . . . | eb6 . . . db6 . . . c6 . . . ab5 . . . | bb5 . . . . . . . g5 . . . eb5 . . . | e5 . . . . . . . g5 . . . c6 . . .") },
-    A2: { v: 1, ch: ["Fm", "Db", "Bbm", "C", "Fm", "Db", "Eb", "C"],
-      mel: ZL(16, 8, "f5 . . . . . . . c5 . . . f5 . ab5 . | ab5 . . . . . . . f5 . . . db5 . . . | bb5 . . . . . . . db6 . . . c6 . bb5 . | c6 . . . . . . . . . . . _ _ _ _ |" +
-        " f5 . . . ab5 . . . c6 . . . f6 . . . | eb6 . . . db6 . . . c6 . . . ab5 . . . | bb5 . . . . . . . g5 . . . eb5 . . . | e5 . . . . . . . g5 . . . c6 . . .") },
-    B: { v: 2, ch: ["Db", "Eb", "C", "Fm", "Bbm", "Db", "C", "C"],
-      mel: ZL(16, 8, "db6 . . . . . . . ab5 . . . f5 . . . | eb6 . . . . . . . bb5 . . . g5 . . . | e5 . . . g5 . . . c6 . . . e6 . . . | f6 . . . . . . . . . . . . . . . |" +
-        " db6 . . . c6 . . . bb5 . . . f5 . . . | ab5 . . . . . . . f5 . . . ab5 . . . | g5 . . . . . . . e5 . . . g5 . . . | c6 . . . . . . . _ _ _ _ _ _ _ _") }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I");
-    if (intro) { zsTimp(t, 29 + (st.bar ? 7 : 0), 0.08 + p * 0.01); return; }
-    if (p === 0) {
-      var d = spb * 16;
-      zsOrgan(zsCT(ch, 0, 3), t, d, 0.045); zsOrgan(zsCT(ch, 1, 3), t, d, 0.035); zsOrgan(zsCT(ch, 2, 3), t, d, 0.035);
-      zsChoir(zsCT(ch, 0, 3), t, d, 0.035);
-      zsTimp(t, zsCT(ch, 0, 1) + 12, 0.3);
-    }
-    if (p === 0 || p === 8) zsSynBass(zsCT(ch, 0, 1), t, spb * 7.5, 0.13);
-    if (p === 0 || p === 6 || p === 10) zsKick(t, 0.5);
-    if (p === 8) zsSnare(t, 0.2);
-    if (p === 14 && st.bar % 2 === 1) { zsTom(t, 120, 0.25); zsTom(t + spb, 90, 0.25); }
-    if (p % 4 === 2) zsHat(t, 0.02, false);
-    if (st.mel) {
-      zsChoir(st.mel.m, t, st.mel.n * spb, 0.06);
-      zsBrass(st.mel.m - 12, t, st.mel.n * spb, st.v === 2 ? 0.06 : 0.045);
-    }
+    I: { ch: ["Fm", "Db", "Bbm", "C"], g: "16", b: "run", d: "2b", oct: true,
+      mel: ZL(8, 4, "c5 . . . . . . . | db5 . . . . . . . | bb4 . . . . . . . | c5 . . . e5 . g5 .") },
+    A: { ch: ["Fm", "Fm", "Db", "Eb", "Bbm", "Db", "C", "C"], g: "drive", gv: 0.75, c: "arp", b: "run", d: "8",
+      mel: ZL(8, 8, "f5 . . . ab5 . c6 . | c6 . . . bb5 . ab5 . | ab5 . . . . . f5 . | g5 . . . . . eb5 . |" +
+        " f5 . . . bb5 . db6 . | db6 . . . c6 . ab5 . | c6 . . . bb5 . g5 . | e5 . . . . . _ _") },
+    C: { ch: ["Db", "Eb", "Cm", "Fm", "Bbm", "Db", "C", "C"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "f6 . . . . . ab6 . | g6 . . . . . eb6 . | eb6 . . . . . g6 . | f6 . . . . . . . |" +
+        " db6 . . . . . f6 . | ab6 . . . . . f6 . | e6 . . . . . g6 . | c6 . . . . . . .") },
+    S: { ch: ["Fm", "Db", "Eb", "C", "Fm", "Db", "Bbm", "C"], g: "16", b: "walk", d: "2b", harm: true,
+      mel: ZL(8, 8, "f5 g5 ab5 c6 f6 . c6 . | db6 c6 ab5 f5 db5 f5 ab5 db6 | eb6 . bb5 . g5 . eb5 . | e5 g5 c6 e6 g6 . . . |" +
+        " ab6 g6 f6 e6 f6 . c6 . | db6 . f6 . ab6 . . . | f6 . db6 . bb5 . f5 . | g5 . . . c6 . e6 .") }
   } });
 
-/* 面の添字（0〜9）→ 曲。21_songs.js の T_STAGE を ゼロの曲に 差しかえる（本編の13曲は T_STAGE13 に残してある）。
-   第3版（2026-12-08 夜）：城1＝ZS7（今までの 城の曲）・城2と城3＝ZS8「しろの おく」・城4＝ZS9「おうの へや」 */
 /* =========================================================================================
-   10 ケーキの おしろ（かくし面・2026-12-09・59_oo.js）：イ短調 ♩=232・8分で数える。あまくて こわい、ながい 面の 曲。
-   チップの 旋律を グロッケンが なぞり（あまい）、マリンバが 8分で きざみ、ベースは はねる（いそぐ）。
-   B は 長調（ヘ→ト→ハ）に 明るく ぬけて、C は 太鼓の ロールだけで 次の 試練へ つなぐ。くり返しても あきない ように 4つの 部分 */
-var ZS10 = zsSong({ title: "ケーキの おしろ", bpm: 232, per: 8,
-  order: ["I", "A", "B", "A2", "C", "B"],
+   10 ケーキの おしろ（かくし面・59_oo.js）：ニ短調 ♩=190 → サビは ヘ長調。あまくて こわい。
+   リードに グロッケンを 重ね（あまい）、A は 16分の クリーンと 動く ベース、サビは ツーバスで 長調に ぬける */
+var ZS10 = zsSong({ title: "ケーキの おしろ", bpm: 190, per: 8, play: zsbPlay, rk: { key: 2, sc: "minor", ld: "kira" },
+  order: ["I", "A", "B", "C"],
   sec: {
-    I: { ch: ["Am", "E7"], mel: ZL(8, 2, "_ _ _ _ _ _ _ _ | _ _ _ _ _ _ _ _") },
-    A: { ch: ["Am", "Am", "F", "F", "G", "G", "E7", "E7", "Am", "Am", "F", "F", "Dm", "E7", "Am", "Am"],
-      mel: ZL(8, 16, "a5 . e5 . a5 b5 c6 . | b5 . a5 . e5 . . . | f5 . a5 . c6 . a5 . | f5 . e5 . f5 . a5 . |" +
-        " g5 . b5 . d6 . b5 . | g5 . . . d5 . g5 . | g#5 . b5 . e6 . d6 . | b5 . . . _ _ e5 . |" +
-        " a5 . c6 . e6 . c6 . | a5 . . e5 a5 . b5 . | c6 . a5 . f5 . a5 . | c6 . d6 . c6 . a5 . |" +
-        " d6 . . . f5 . a5 . | g#5 . . . b5 . d6 . | c6 . b5 . a5 . e5 . | a5 . . . _ _ _ _") },
-    A2: { v: 1, ch: ["Am", "Am", "F", "F", "G", "G", "E7", "E7", "Am", "Am", "F", "F", "Dm", "E7", "Am", "Am"],
-      mel: ZL(8, 16, "a5 . e5 . a5 b5 c6 . | b5 . a5 . e5 . . . | f5 . a5 . c6 . a5 . | f5 . e5 . f5 . a5 . |" +
-        " g5 . b5 . d6 . b5 . | g5 . . . d5 . g5 . | g#5 . b5 . e6 . d6 . | b5 . . . _ _ e5 . |" +
-        " a5 . c6 . e6 . c6 . | a5 . . e5 a5 . b5 . | c6 . a5 . f5 . a5 . | c6 . d6 . c6 . a5 . |" +
-        " d6 . . . f5 . a5 . | g#5 . . . b5 . d6 . | c6 . b5 . a5 . e5 . | a5 . . . _ _ _ _") },
-    B: { v: 2, ch: ["F", "F", "G", "G", "C", "C", "Am", "Am", "Dm", "Dm", "G", "G", "C", "Am", "E7", "E7"],
-      mel: ZL(8, 16, "c6 . . . a5 . f5 . | a5 . c6 . f6 . . . | d6 . . . b5 . g5 . | b5 . d6 . g6 . . . |" +
-        " e6 . . . c6 . g5 . | c6 . e6 . g6 . e6 . | e6 . . . c6 . a5 . | e5 . . . _ _ a5 b5 |" +
-        " c6 . . . d6 . f6 . | a6 . . . f6 . d6 . | d6 . . . b5 . g5 . | b5 . . . d6 . . . |" +
-        " e6 . . . g6 . e6 . | c6 . . . a5 . c6 . | b5 . . . g#5 . e5 . | g#5 . . . b5 . d6 .") },
-    C: { v: 3, ch: ["Am", "Am", "Dm", "E7"], mel: ZL(8, 4, zsRep("_ _ _ _ _ _ _ _", 4)) }
-  },
-  play: function (st, t, spb) {
-    var p = st.pos, ch = st.ch, intro = (st.sec === "I");
-    if (intro || st.v === 3) {                       /* 前奏と C：小太鼓の ロール＋ティンパニ */
-      zsSnare(t, (p % 4 === 0) ? 0.15 : 0.07);
-      if (p % 2 === 1) zsSnare(t + spb * 0.5, 0.05);
-      if (p === 0) zsTimp(t, zsCT(ch, 0, 2), 0.22);
-      if (st.v === 3 && p === 0) zsMarimba(zsCT(ch, st.bar % 3, 5), t, 0.08);
-      return;
-    }
-    if (p === 0 || p === 3 || p === 4) zsKick(t, 0.42);
-    if (p === 2 || p === 6) zsSnare(t, 0.13);
-    if (p % 2 === 1) zsHat(t, 0.025, false);
-    if (p === 0 && st.bar % 4 === 0) zsCym(t, 0.05);
-    zsSynBass(zsCT(ch, (p % 4 === 2) ? 2 : 0, 2), t, spb * 0.8, 0.12);          /* はねる ベース */
-    zsMarimba(zsCT(ch, p % 3, 4), t, 0.045);                                    /* 8分の きざみ */
-    if (p === 0) zsPad(zsCT(ch, 1, 4), t, spb * 7.5, 0.025);
-    if (st.mel) {
-      zsChip(st.mel.m, t, st.mel.n * spb, st.v === 2 ? 0.07 : 0.06);
-      zsGlock(st.mel.m + 12, t, (st.v === 1 || st.v === 2) ? 0.06 : 0.035);     /* あまい グロッケン（2回目と B は 強く） */
-    }
+    I: { ch: ["Dm", "A7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6],
+      mel: ZL(8, 2, "a5 . d6 . f6 . a6 . | g6 . e6 . c#6 . a5 .") },
+    A: { ch: ["Dm", "Bb", "Gm", "A", "Dm", "Bb", "C", "A"], g: "drive", gv: 0.6, c: "arp16", cv: 0.6, b: "walk", d: "8",
+      mel: ZL(8, 8, "d5 . . . a5 . . . | bb5 . . . a5 . f5 . | g5 . . . . . d5 . | e5 . . . c#5 . a4 . |" +
+        " f5 . . . a5 . d6 . | d6 . . . c6 . bb5 . | c6 . . . g5 . e5 . | c#6 . . . . . _ _") },
+    B: { ch: ["Bb", "C", "Am", "C7"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "f5 . . . bb5 . d6 . | e6 . . . c6 . g5 . | a5 . . . c6 . e6 . | g6 . . . e6 . c6 .") },
+    C: { ch: ["F", "C", "Dm", "Bb", "F", "C", "Bb-C", "A"], g: "open", c: "ring", b: "run", d: "2b", harm: true, key: 5, sc: "major",
+      mel: ZL(8, 8, "c6 . . . . . f6 . | e6 . . . . . c6 . | d6 . . . . . a5 . | d6 . . . . . f6 . |" +
+        " a5 . . . c6 . f6 . | g6 . . . . . e6 . | f6 . . . e6 . . . | c#6 . . . . . e6 .") }
   } });
 
-/* 面の添字（0〜10）→ 曲。10＝かくし面（ZS10・2026-12-09） */
+/* =========================================================================================
+   ステージセレクト（ボスを 選ぶ 画面・rush の 待ち）：ニ短調 ♩=180。3・3・2 の キメの 前奏 → ライドで 走る A →
+   8ビートで 開く サビ。画面の 文字の 邪魔を しないよう 全体を 2割 小さく（rk.vol＝0.8） */
+var ZSSEL = zsSong({ title: "ステージセレクト", bpm: 180, per: 8, play: zsbPlay, rk: { key: 2, sc: "minor", vol: 0.8 },
+  order: ["I", "A", "C"],
+  sec: {
+    I: { ch: ["Dm", "Bb"], g: "riff", b: "line", d: "kime", k: [0, 3, 6],
+      riff: ZL(8, 2, "d3 . . d3 . . c3 . | bb2 . . bb2 . . a2 ."),
+      bass: ZL(8, 2, "d2 . . d2 . . c2 . | bb1 . . bb1 . . a1 ."),
+      mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
+    A: { ch: ["Dm", "Bb", "C", "Am", "Dm", "Bb", "Gm", "A"], g: "drive", gv: 0.65, c: "arp", b: "run", d: "ride",
+      mel: ZL(8, 8, "d5 . . . f5 . a5 . | bb5 . . . a5 . f5 . | g5 . . . e5 . c5 . | e5 . . . . . _ _ |" +
+        " d5 . f5 . a5 . d6 . | d6 . . . c6 . bb5 . | bb5 . . . a5 . g5 . | a5 . . . c#6 . e6 .") },
+    C: { ch: ["Bb", "C", "Am", "Dm", "Gm", "C", "A", "A7"], g: "open", c: "ring", b: "walk", d: "8", harm: true,
+      mel: ZL(8, 8, "f6 . . . . . d6 . | e6 . . . . . c6 . | c6 . . . e6 . a5 . | d6 . . . . . . . |" +
+        " bb5 . . . d6 . g6 . | g6 . . . f6 . e6 . | e6 . . . c#6 . a5 . | g5 . . . e5 . c#5 .") }
+  } });
+
+/* =========================================================================================
+   オープニング（あらすじ〜ビルの なめ上げ。49_opening.js）：イ短調 ♩=192・18小節＝144歩×(30/192)秒＝22.5秒。
+   OP_LOGO（1350コマ÷60＝22.5秒）で 題字が 入り タイトルの 曲へ 切りかわるので、1回で ちょうど 終わる 長さに してある
+   （長さを 変えるときは OP_LOGO と 合わせる）。
+     I 2小節  0〜2.5秒    リフの キメ
+     A 8小節  2.5〜12.5秒 あらすじ（文字は 13.7秒まで）。クリーンと 8分の ベースで 静かめに
+     C 6小節  12.5〜20秒  ビルを なめ上げる（13.7〜20.7秒）。ツーバスの サビ
+     E 2小節  20〜22.5秒  キメと 小太鼓の ロールで ためて、題字の 瞬間（タイトルの 頭の シンバル）へ */
+var ZSOP = zsSong({ title: "オープニング", bpm: 192, per: 8, play: zsbPlay, rk: { key: 9, sc: "minor" },
+  order: ["I", "A", "C", "E"],
+  sec: {
+    I: { ch: ["Am", "Am-E"], g: "riff", b: "line", d: "kime", k: [0, 2, 3, 4, 6],
+      riff: ZL(8, 2, "a2 . a2 a2 c3 . d3 . | e3 . d3 c3 b2 . g#2 ."),
+      bass: ZL(8, 2, "a1 . a1 a1 c2 . d2 . | e2 . d2 c2 b1 . g#1 ."),
+      mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
+    A: { ch: ["Am", "F", "G", "Em", "Am", "F", "Dm", "E"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8",
+      mel: ZL(8, 8, "e5 . . . . . a4 b4 | c5 . . . d5 . e5 . | d5 . . . . . b4 c5 | b4 . . . . . _ _ |" +
+        " e5 . . . a5 . c6 . | c6 . . . a5 . f5 . | f5 . . . e5 . d5 . | e5 . . . . . _ _") },
+    C: { ch: ["F", "G", "Em", "Am", "F", "G-E"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 6, "a5 . . . . . c6 . | b5 . . . . . d6 . | e6 . . . d6 . b5 . | c6 . . . . . . . |" +
+        " a5 . c6 . f6 . e6 . | d6 . . . b5 . g#5 .") },
+    E: { ch: ["E", "E7"], g: "kime", b: "kime", d: "roll", k: [0, 3, 6], fill: false,
+      mel: ZL(8, 2, ZS_E + " | g#5 . a5 . b5 . d6 .") }
+  } });
+
+/* =========================================================================================
+   タイトル（題字の 瞬間から タイトル画面の 間 ずっと）：イ短調 ♩=176。頭の 1歩で シンバルと 和音（題字が 飛びこむ 瞬間）。
+   A は クリーンと 動く ベース（ラ→ソ→ファ→ミと 下がる 和音）、サビは ツーバス、S は ツインギターの ソロ */
+var ZSTTL = zsSong({ title: "タイトル", bpm: 176, per: 8, play: zsbPlay, rk: { key: 9, sc: "minor" },
+  order: ["I", "A", "C", "S"],
+  sec: {
+    I: { ch: ["Am", "E7"], g: "open", b: "half", d: "half",
+      mel: ZL(8, 2, "e6 . . . . . . . | d6 . . . b5 . g#5 .") },
+    A: { ch: ["Am", "G", "F", "E", "Dm", "Am", "Bm7b5", "E"], g: "drive", gv: 0.7, c: "arp", b: "walk", d: "8",
+      mel: ZL(8, 8, "a4 . c5 . e5 . . . | d5 . . . b4 . g4 . | a4 . c5 . f5 . . . | e5 . . . . . _ _ |" +
+        " f5 . e5 . d5 . a5 . | c6 . . . b5 . a5 . | d6 . . . a5 . f5 . | g#5 . . . . . e5 .") },
+    C: { ch: ["F", "G", "Em", "Am", "Dm", "G", "Esus4-E", "E"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
+      mel: ZL(8, 8, "a5 . . . c6 . f6 . | e6 . . . d6 . . . | b5 . . . e6 . g6 . | e6 . . . . . . . |" +
+        " f6 . . . e6 . d6 . | d6 . . . b5 . g5 . | a5 . . . g#5 . . . | b5 . . . . . . .") },
+    S: { ch: ["Am", "F", "G", "E", "Am", "F", "Dm", "E"], g: "drive", b: "run", d: "16", harm: true,
+      mel: ZL(8, 8, "a5 b5 c6 b5 a5 e5 c5 e5 | f5 a5 c6 a5 f5 c5 a4 c5 | g5 b5 d6 b5 g5 d5 b4 d5 | e5 g#5 b5 d6 e6 . . . |" +
+        " e6 d6 c6 b5 a5 . e5 . | f5 g5 a5 c6 f6 . e6 . | d6 c6 a5 f5 d5 f5 a5 . | g#5 . . . b5 . d6 .") }
+  } });
+
+/* 面の添字（0〜10）→ 曲。21_songs.js の T_STAGE を ゼロの曲に 差しかえる（本編の13曲は T_STAGE13 に残してある）。
+   0〜5＝選べる6面、6＝城1、7と8＝城2・城3（同じ曲）、9＝城4、10＝かくし面（59_oo.js） */
 var ZERO_SONGS = [ZS1, ZS2, ZS3, ZS4, ZS5, ZS6, ZS7, ZS8, ZS8, ZS9, ZS10];
 T_STAGE = ZERO_SONGS;
+/* ステージセレクト・オープニング・タイトルも ゼロの 曲に 差しかえる（元祖の 定義は 21_songs.js・20_audio.js に 残してある） */
+T_SELECT = ZSSEL;
+T_OP = ZSOP;
+T_TITLE = ZSTTL;
 
 /* ===== 24_gear_data.js ===== */
 /* ============================ 習得イベント（装備）の表と状態（2026-09-29） ============================
@@ -16856,7 +16989,7 @@ function draw(){
   if(state==="play" && frame-gearBackAt>=0 && frame-gearBackAt<16){
     ctx.globalAlpha=1-(frame-gearBackAt)/16; ctx.fillStyle="#000000"; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1;
   }
-  if(ready>0 && state==="play"){
+  if(ready>0 && state==="play" && !rushQuick()){   /* 再戦の 行き来（52_rush.js）は READY を 出さない */
     if(Math.floor(ready/8)%2===0){
       ctx.fillStyle=C.enamel; ctx.font='bold 22px "Arial Black", Impact, sans-serif';
       ctx.textAlign="center"; ctx.fillText("READY",W/2,H/2);
@@ -20828,14 +20961,14 @@ function drawWarp(){
 }
 function endWarp(){
   winConf=[]; parts=[];
+  if(rushWarp){                                /* ゼロの 再戦（52_rush.js）：カプセル → ボス部屋／倒した → 部屋の 入口。面は 読み直さない */
+    var rw=rushWarp; rushWarp=null;
+    if(rw==="in") rushArenaIn(); else rushHome();
+    return;
+  }
   if(replayT>0){                               /* 倒した面の再訪（25_game.js replayT）：ボス選択へ戻るだけ。装備画面・お披露目は無し */
     replayT=0; boss=null; gateOn=false;
     gotoSelect();
-    return;
-  }
-  if(rushMode){                                /* ボスラッシュ：装備画面・お披露目は無し。部屋へ戻る */
-    rushCleared[stageIdx]=true;
-    gotoRush();
     return;
   }
   /* ゼロ（2026-12-08・物語_台本.md 3章）：BRAVO・上へ抜けた あと、武器のお披露目の前に 物語の場面（57_story_hooks.js） */
@@ -22646,6 +22779,7 @@ function onBossDown(){
   bfxReset();                                   /* 風・水・重力を元に戻す（2026-09-22） */
   score+=4000+player.hp*100;
   SFX.bossDie(); flash=30;
+  if(rushMode){ rushWon(); return; }            /* ゼロの 城4の 再戦：ファンファーレなしで すぐ 部屋へ 帰る（52_rush.js・2026-12-09） */
   var wasOpen=finalOpen();
   cleared[stageIdx]=true; saveProgress();
   if(ooOn()) ooCleared[stageIdx]=true;          /* おおせんせいで たおした（59_oo.js bossDone） */
@@ -22873,7 +23007,14 @@ requestAnimationFrame(loop);
 /* 注意：このファイルの var には 初期値を 書かない（57_story_hooks.js と 同じ）。50_main.js の いちばん下（起動・
    #rush などの 確認用の 入口・test/err_check.py の 差し込み）が このファイルより 先に 動くので、初期値を 書くと
    まだ 空の まま 読まれたり（rushCleared[0] で 落ちる）、あとから 消されたりする。最初に 使うときに rushInit() が 作る */
-var rushMode, rushCleared, rushMsgT, rushBack, rushIntroDone;
+var rushMode, rushCleared, rushMsgT, rushBack, rushIntroDone, rushIdx, rushWarp, rushQuickAt;
+/* ゼロの 再戦（院長 2026-12-09「ロックマン2みたいに 全部 同じ部屋へ。倒したら ファンファーレなしで シュッと 帰る。
+   READY も 体力の 回復も いらない。区切らずに 1つの ステージの 中で 続けて」）：
+     カプセル → 上へ 抜ける（46_win.js の warp・rushWarp="in"）→ 城4の 中の ボス部屋（ミュータンスの 部屋）へ 降りる（READY なし）
+     → そのボスと 戦う → 倒したら すぐ 上へ 抜ける（rushWarp="out"・BRAVO なし）→ 部屋の 入口へ 降りる。
+     面は 読み込み直さない（loadStage・reset を 通さない）＝体力・武器の エネルギーは そのまま。
+     rushMode の あいだ stageIdx は 城4の まま。戦っている ボスの 面は rushIdx。
+     やられたときだけ 今までどおり 面を 読み直して 部屋の 入口から（gotoRush・体力 満タン） */
 var RUSH_STAGE=ZERO_FINAL;         /* 部屋の ある面（ゼロは 城4） */
 function rushInit(){
   if(rushCleared) return;
@@ -22937,20 +23078,58 @@ function rushUpdate(){
   }
 }
 
-/* カプセルに入る＝そのボスの部屋へ直接飛ぶ（登場シーンつき）。飛ぶまでの0.6秒は止めて光らせる */
+/* カプセルに入る＝上へ 抜けて、城4の ボス部屋へ 飛ぶ（ゼロ 2026-12-09。面は 読み直さない） */
 function rushEnter(i){
   if(picking) return;
-  picking=true;
-  rushMode=true;
-  pendingStage=i;
-  SFX.select(); flash=14;
-  keys.left=keys.right=keys.jump=keys.fire=keys.down=keys.up=keys.slide=false;
-  state="rushwait";
-  setTimeout(function(){
-    picking=false;
-    startGame(true);
-  },620);
+  rushMode=true; rushIdx=i; rushWarp="in";
+  SFX.select();
+  var p=player, c=null;
+  for(var k=0;k<LV.rush.caps.length;k++) if(LV.rush.caps[k][2]===i) c=LV.rush.caps[k];
+  if(c) p.x=c[0]*TS+TS-6;                       /* カプセルの まん中で 光る（warp の 光は p.x+6） */
+  startWarp();
 }
+/* 城4の ボス部屋へ 降りる（46_win.js endWarp から）。READY は 出さず、光の 筋で 降りるだけ */
+function rushArenaIn(){
+  var p=player, key=LEVELS[rushIdx].boss;
+  ebullets=[]; pbullets=[]; parts=[];
+  gateOn=true; GATE_Y1=bossFloorY(); GATE_Y0=GATE_Y1-26*TS;
+  sweepArena();
+  p.x=GATE_X+10+40; p.slide=0; p.h=PH_STAND; p.y=groundTop(p.x+6)-PH_STAND;
+  p.vx=0; p.vy=0; p.face=1; p.inv=0; p.charge=0; p.climb=false;
+  cam.x=BOSS_CAM;
+  cam.y=Math.max(0,Math.min(LVH-VH,bossFloorY()+TS-VH));
+  boss=makeBoss(key);
+  rushLand();
+  setTag("さいせん："+BOSSES[key].name);
+}
+/* 再戦の ボスを 倒した（50_main.js onBossDown から）。ファンファーレ・BRAVO なし。すぐ 上へ 抜ける */
+function rushWon(){
+  rushCleared[rushIdx]=true;
+  boss=null; ebullets=[]; enemies=enemies.filter(function(e){ return !inArena(e.x,e.y,e.w,e.h); });
+  rushWarp="out";
+  startWarp();
+}
+/* 部屋の 入口へ 降りる（46_win.js endWarp から）。体力は そのまま */
+function rushHome(){
+  var p=player, h=LV.rush.home;
+  rushMode=false; boss=null; gateOn=false; GATE_Y0=0; GATE_Y1=0;
+  ebullets=[]; pbullets=[]; parts=[];
+  p.x=h[0]*TS+2; p.slide=0; p.h=PH_STAND; p.y=h[1]*TS-PH_STAND;
+  p.vx=0; p.vy=0; p.face=1; p.inv=0; p.charge=0; p.climb=false;
+  p.cpx=p.x; p.cpy=p.y;
+  cam.x=Math.max(0,Math.min(LVW-VW,p.x-VW/2));
+  cam.y=Math.max(0,Math.min(LVH-VH,p.y-VH*0.58));
+  rushLand();
+  setTag(rushAllDone()?"もんが ひらいた！":"さいせんの へや　あと "+rushLeft()+" たい");
+}
+/* 光の 筋で 降りる（39_shin.js drawPlayerBeam は ready 46→18）。READY の 字は 出さない（40_draw.js rushQuick） */
+function rushLand(){
+  ready=46; rushQuickAt=frame;
+  keys.left=keys.right=keys.jump=keys.fire=keys.down=keys.up=keys.slide=false;
+  taps.jump=taps.slide=taps.fire=false;
+  state="play"; picking=false;
+}
+function rushQuick(){ return rushQuickAt!==undefined && frame-rushQuickAt<=50; }
 
 /* まん中のゲート：8体ぜんぶ再戦で勝ったら 大魔王のステージへ */
 function rushGate(){

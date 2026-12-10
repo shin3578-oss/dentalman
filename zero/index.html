@@ -1394,7 +1394,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-09 23:34";
+var BUILD_AT="2026-12-10 14:46";
 
 /* ===== 02_zero.js ===== */
 /* ============================ デンタルマンゼロ（入門版）の決まりごと（2026-12-08） ============================
@@ -3459,30 +3459,29 @@ function dCrash(t,v){
 function dRide(t,v){ noise(0.24,v||0.09,6200,t,drumIn,1.6); }
 
 /* ===== 23_zsongs.js ===== */
-/* ============================ デンタルマンゼロの 曲（第4版 2026-12-09：疾走する バンドの曲に 作り直し） ============================
-   院長「ゼロの音楽が ふぬけている。元祖は ラルク風にしたが、ゼロは LUNA SEA の メロディーラインを もとに、疾走感 あふれる
-   かっこいい感じに。全曲。ステージセレクトと オープニングも」。
-   取り入れたのは 作風だけ（実在の曲の 旋律・リフは 使っていない。旋律・和音・リフは 全部 この ファイルの オリジナル）：
-     ・♩=170〜196 の 速い 8ビート／ツーバス、短調が 中心、サビで 高く 長く のばす 哀愁の 旋律（歌の代わりに リードギター）
-     ・ギター2本：歪んだ 刻み（左右に 重ねる）＋ コーラスの かかった クリーンの アルペジオ、ソロは 3度の ハモリ（ツインギター）
-     ・8分で 突っ走る ベース（小節の 終わりは 次の 和音へ 半音で つなぐ）／動く ベース（walk）
-     ・キメ（全員で 同じ所を 打つ）・ブレイク、半音で 下がる 和音、サビの 転調（6面）
+/* ============================ デンタルマンゼロの 曲（第5版 2026-12-10：明るい ミクスチャー・ロックに 作り直し） ============================
+   院長 2026-12-10「LUNA SEA を もとに した 曲は かなり 暗め なので、ドラッグストアカウボーイ（drug store cowboy）の 曲みたいな 雰囲気で」。
+   第4版（2026-12-09・LUNA SEA の 作風・短調）の 控えは _work\2026-12-08_デンタルマンゼロ\23_zsongs_LUNASEA版_2026-12-10.js。
+   取り入れたのは 作風だけ（ラウドな ミクスチャー・ロック ＋ 歌謡曲のように 覚えやすい 明るい 旋律。実在の 曲の 旋律・リフは 使っていない）：
+     ・長調が 中心（城の 面も サビで 長調に ぬける）。サビは 王道進行（IV-V-iii-vi）など 歌ものの 和音で、2ビート（punk）で 走る
+     ・A は はねる 16分の ドラム（mix）・オクターブで はねる ベース（oct）・裏拍の カッティング（cut）・16分の 刻み（chug）
+     ・前奏は ブルースっぽい 重い リフ（ギターと ベースが そろえて 弾く）／キメ
    鳴らし方は 下の「バンド」（zsbPlay）1つで、曲ごとに テンポ・調・ドラムの型・ギターの型・リードの楽器を 変える。
 
-     曲            ♩    調            構成（I＝前奏は1回だけ）           聞かせどころ
-     1  よごれ      184  ホ短調        I A B C S C                       王道の 疾走。B で 1音ずつ 上がって サビで 開く
-     2  ロープ      176  ト短調        I A B C A2 B C                    A は ハーフ（ゆれる）→ サビで ツーバス
-     3  しゃぼん玉  172  ロ短調→ニ長調 I A B C                           クリーンの 16分 アルペジオが 主役・サビに きらきら
-     4  はみがき粉  192  嬰ヘ短調      I A B C K C                       16分の ハイハット・キメの 連打（B と K）
-     5  ランタン    170  嬰ハ短調      I A B C                           半音で 下がる ベース（暗い 前奏と A）・タム
-     6  ガム        188  イ短調→ロ短調 I A C A M C2 T                    動く ベース・2回目の サビは 1音 上へ 転調
-     7  城1         196  ハ短調        I A B C S C                       いちばん 速い。ツーバスと 和声的短音階の ソロ
-     8  城2・3      180  変ロ短調      I A B C S C                       リードは バイオリン（ソロだけ ギター）
-     9  城4         186  ヘ短調        I A C S C                         いちばん 重い。オクターブ下を 重ねた 前奏
-     10 ケーキの城  190  ニ短調→ヘ長調 I A B C                           あまい グロッケンを 重ねた リード
-     ステージセレクト 180 ニ短調       I A C                             キメの 前奏 → ライドで 走る（画面の 邪魔を しない 音量）
-     オープニング  192  イ短調        I A C E（18小節＝22.5秒）          題字（49_opening.js OP_LOGO＝1350コマ＝22.5秒）で ちょうど 終わる
-     タイトル      176  イ短調        I A C S                            題字の 瞬間に シンバルと 和音で 入る
+     曲            ♩    調                 構成（I＝前奏は1回だけ）
+     1  よごれ      168  ホ長調              I A B C S C（S は リフの 上で ツインギター）
+     2  ロープ      160  ト長調              I A B C A2 B C（A は ハーフで ゆれる）
+     3  しゃぼん玉  164  ニ長調              I A B C（クリーンの アルペジオと きらきら）
+     4  はみがき粉  176  イ長調              I A B C K C（ラップのような A・キメの 連打）
+     5  ランタン    150  ロ短調→ニ長調       I A B C（重い 前奏 → サビで ぱっと 明るく）
+     6  ガム        172  イ長調→ロ長調       I A C A M C2 T（2回目の サビは 1音 上へ 転調）
+     7  城1         184  ニ短調→ヘ長調       I A B C S C
+     8  城2・3      170  ホ短調→ト長調       I A B C S C（リードは バイオリン・ソロだけ ギター）
+     9  城4         178  嬰ヘ短調→イ長調     I A C S C（いちばん 重い 前奏）
+     10 ケーキの城  180  ニ長調              I A B C（グロッケンを 重ねた リード）
+     ステージセレクト 168 ニ長調            I A C（画面の 邪魔を しない 音量）
+     オープニング  192  イ長調              I A C E（18小節＝22.5秒）題字（49_opening.js OP_LOGO＝1350コマ＝22.5秒）で ちょうど 終わる
+     タイトル      168  イ長調              I A C S
    ボス戦・大魔王・エンディング・物語の 曲は そのまま（21_songs.js・20_audio.js・58_story.js）。
    T_SELECT（21_songs.js）・T_OP と T_TITLE（20_audio.js）は 元祖の 定義を 残したまま、この ファイルの 最後で ゼロの 曲に 差しかえる。
 
@@ -3494,10 +3493,10 @@ function dRide(t,v){ noise(0.24,v||0.09,6200,t,drumIn,1.6); }
      play(st,t,spb) … 1歩ごとに呼ばれる。st.mel＝その歩で鳴り始める旋律 {m:音, n:のばす歩数}、st.ch＝和音、st.pos＝小節の中の何歩目、
        st.o＝その部分（sec の中身）、st.g＝曲の頭からの歩数。
    ▼ バンドの 曲（per:8＝1歩が 8分音符・bpm＝♩の速さ）の 部分ごとの 指定（sec の中）
-     d  ドラム   "8"（8ビート）"2b"（ツーバス）"16"（16分ハット）"half"（ハーフ）"ride" "tom" "hat" "kime" "roll" "none"
-     g  刻み     "drive"（8分の刻み）"16"（16分の刻み）"open"（のばす）"riff"（riff の音で）"kime" "none"
-     c  クリーン "arp"（8分の アルペジオ）"arp16" "ring"（和音を のばす）"none"。co＝オクターブ上げ（12）
-     b  ベース   "run"（8分＋半音の つなぎ）"walk"（動く）"half" "line"（bass の音で）"kime" "none"
+     d  ドラム   "8"（8ビート）"mix"（はねる16分）"punk"（2ビート）"2b"（ツーバス）"16"（16分ハット）"half"（ハーフ）"ride" "tom" "hat" "kime" "roll" "none"
+     g  刻み     "chug"（16分の型 cp）"drive"（8分の刻み）"16"（16分の刻み）"open"（のばす）"riff"（riff の音で）"kime" "none"
+     c  クリーン "cut"（裏拍の カッティング）"arp"（8分の アルペジオ）"arp16" "ring"（和音を のばす）"none"。co＝オクターブ上げ（12）
+     b  ベース   "oct"（オクターブで はねる）"run"（8分＋半音の つなぎ）"walk"（動く）"half" "line"（bass の音で）"kime" "none"
      ld リード   "gtr"（ギター）"vn"（バイオリン）"kira"（ギター＋グロッケン）。harm:true＝3度上の ハモリ、oct:true＝オクターブ下
      k  キメの 位置（小節の中の 8分の 位置の 配列）。fill:false＝最後の小節の フィルなし、crash:false＝頭の シンバルなし
      gv cv lv dv … その部分だけの 音量の 倍率。key/sc … ハモリの 音階（曲の rk より 優先）
@@ -3874,6 +3873,18 @@ function zsbDrums(st, o, t, spb, p, V) {
     if (p === 2 || p === 6) zsbSnare(t, 0.42 * V);
     if (p === 7) zsbSnare(t + h, 0.1 * V);
     zsbHat(t, (bt ? 0.06 : 0.045) * V, false); zsbHat(t + h, 0.03 * V, false);
+  } else if (dr === "mix") {   /* ミクスチャーの はねる 16分（バスドラが 裏に 入る・ゴーストの 小太鼓） */
+    if (p === 0) zsbKick(t, 0.56 * V);
+    if (p === 1) zsbKick(t + h, 0.36 * V);
+    if (p === 3) zsbKick(t + h, 0.3 * V);
+    if (p === 5) zsbKick(t, 0.42 * V);
+    if (p === 2 || p === 6) zsbSnare(t, 0.44 * V);
+    if (p === 4 || p === 7) zsbSnare(t + h, 0.08 * V);
+    zsbHat(t, (bt ? 0.065 : 0.045) * V, p === 7 && st.bar % 2 === 1); zsbHat(t + h, 0.03 * V, false);
+  } else if (dr === "punk") {  /* メロコアの 2ビート（ドン・タン を 8分で 交互に） */
+    if (bt) zsbKick(t, (p === 0 ? 0.56 : 0.44) * V); else zsbSnare(t, 0.4 * V);
+    zsbHat(t, (bt ? 0.06 : 0.07) * V, false);
+    if (p === 0 && st.bar % 2 === 0 && st.bar > 0) zsbCrash(t, 0.12 * V);
   } else if (dr === "half") {  /* ハーフ（ゆったり 大きく） */
     if (p === 0 || p === 3) zsbKick(t, 0.55 * V);
     if (p === 4) zsbSnare(t, 0.45 * V);
@@ -3904,6 +3915,15 @@ function zsbGtr(st, o, t, spb, p, chg, V) {
   if (g === "none") return;
   if (g === "riff") { if (st.rf) zsbPower(st.rf.m, t, st.rf.n * spb * (st.rf.n > 1 ? 0.95 : 0.9), (st.rf.n > 1 ? 0.5 : 0.42) * V, st.rf.n === 1); return; }
   if (g === "kime") { var kl = zsbKimeLen(o.k, p); if (kl) zsbPower(r, t, kl * spb * 0.9, 0.5 * V, false, f5); return; }
+  if (g === "chug") {   /* ミクスチャーの 刻み：16分の 型 cp（1小節16字。x＝ミュート・X＝のばす・.＝休み） */
+    var cp = o.cp || "X..x..x.x.x.x..x";
+    for (var u = 0; u < 2; u++) {
+      var cc = cp.charAt(p * 2 + u);
+      if (cc === "x") zsbPower(r, t + u * h, h * 0.9, 0.42 * V, true, f5);
+      else if (cc === "X") zsbPower(r, t + u * h, h * 2.6, 0.5 * V, false, f5);
+    }
+    return;
+  }
   if (g === "open") { if (chg || p === 4) zsbPower(r, t, spb * 3.9, 0.5 * V, false, f5); return; }
   if (g === "drive") { if (chg) zsbPower(r, t, spb * 1.8, 0.5 * V, false, f5); else zsbPower(r, t, spb * 0.9, 0.4 * V, true, f5); return; }
   if (g === "16") {
@@ -3921,6 +3941,8 @@ function zsbClean(st, o, t, spb, p, chg, V) {
   else if (c === "arp16") {
     var pt = [0, 2, 4, 3, 5, 4, 3, 2, 1, 2, 4, 3, 6, 4, 3, 2];
     zsbClean1(base + ext[pt[p * 2]], t, spb * 1.4, 0.07 * V); zsbClean1(base + ext[pt[p * 2 + 1]], t + h, spb * 1.4, 0.055 * V);
+  } else if (c === "cut") {   /* 裏拍の 短い カッティング（はねる 明るさ） */
+    if (p % 2 === 1) for (var q = 0; q < 3; q++) zsbClean1(base + 12 + ext[q], t + q * 0.006, h * 0.8, 0.05 * V);
   } else if (c === "ring") {
     if (chg) for (var j = 0; j < 4; j++) zsbClean1(base + 12 + ext[[0, 2, 3, 5][j]], t + j * 0.014, spb * 4, 0.05 * V);
   }
@@ -3931,6 +3953,7 @@ function zsbBass(song, st, o, t, spb, p, V) {
   if (b === "line") { if (st.bass) zsbBassN(st.bass.m, t, st.bass.n * spb * 0.92, 0.36 * V); return; }
   if (b === "kime") { var kl = zsbKimeLen(o.k, p); if (kl) zsbBassN(r, t, kl * spb * 0.9, 0.38 * V); return; }
   if (b === "half") { if (p === 0 || p === 4) zsbBassN(r, t, spb * 3.8, 0.36 * V); return; }
+  if (b === "oct") { zsbBassN(r + (p % 2 ? 12 : 0), t, spb * 0.55, (p % 2 ? 0.28 : 0.36) * V); return; }   /* オクターブで はねる */
   var sm = (b === "walk") ? [0, 12, f, 12, 0, f, th + 12, null][p] : [0, 0, 0, 0, 0, 0, 12, null][p], m;
   if (sm === null) {   /* 小節の 終わり：次の 和音へ 半音で つなぐ */
     var gl = song.steps.length, nx = song.steps[(st.g + 1 < gl) ? st.g + 1 : song.loop];
@@ -3965,276 +3988,281 @@ function zsbPlay(st, t, spb) {
 var ZS_E = "_ _ _ _ _ _ _ _";   /* 旋律の ない 1小節 */
 
 /* =========================================================================================
-   1 よごれの 面：ホ短調 ♩=184。王道の 疾走。前奏は リフを ギターと ベースで そろえて（リードが 上で 歌う）、
-   A は クリーンの アルペジオと 8分の ベース、B で 1音ずつ 上がって、サビ（C）は ツーバスで 高く のばす。S は ツインギターの ソロ */
-var ZS1 = zsSong({ title: "よごれの まち", bpm: 184, per: 8, play: zsbPlay, rk: { key: 4, sc: "minor" },
+   1 よごれの 面：ホ長調 ♩=168。前奏は ブルースっぽい 重い リフ（ミクスチャー）。A は はねる 16分の ドラム・
+   オクターブで はねる ベース・裏の カッティングで ノリよく、B で 上がって、サビ（C）は 2ビートで 王道進行（IV-V-iii-vi）の 明るい 歌もの */
+var ZS1 = zsSong({ title: "よごれの まち", bpm: 168, per: 8, play: zsbPlay, rk: { key: 4, sc: "major" },
   order: ["I", "A", "B", "C", "S", "C"],
   sec: {
-    I: { ch: ["Em", "C", "D", "B"], g: "riff", b: "line", d: "8",
-      riff: ZL(8, 4, "e2 . e2 e2 g2 . a2 . | c3 . . . c3 b2 a2 . | d3 . d3 d3 . . f#2 . | b2 . . . . . . ."),
-      bass: ZL(8, 4, "e1 . e1 e1 g1 . a1 . | c2 . . . c2 b1 a1 . | d2 . d2 d2 . . f#1 . | b1 b1 b1 b1 b1 b1 b1 d#2"),
-      mel: ZL(8, 4, "b5 . . . a5 . g5 . | e5 . . . . . _ _ | f#5 . . . a5 . d6 . | d#6 . . . . . . .") },
-    A: { ch: ["Em", "Cmaj7", "D", "Bm", "C", "Am", "B7", "B7"], g: "drive", gv: 0.7, c: "arp", b: "run", d: "8",
-      mel: ZL(8, 8, "b4 . . . e5 . f#5 . | g5 . . . . . e5 . | f#5 . . . a5 . d5 . | d5 . . . . . _ _ |" +
-        " e5 . . . g5 . c6 . | c6 . . . b5 . a5 . | a5 . . . f#5 . d#5 . | f#5 . . . . . _ _") },
-    B: { ch: ["Am", "B", "C", "D"], g: "16", b: "run", d: "16",
-      mel: ZL(8, 4, "e5 . . . a5 . . . | f#5 . . . b5 . . . | g5 . . . c6 . . . | a5 . . . d6 . f#6 .") },
-    C: { ch: ["Em", "C", "G", "D", "C", "D", "B", "B"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "e6 . . . . . . b5 | e6 . . . g6 . . . | d6 . . . . . b5 . | a5 . . . . . f#5 a5 |" +
-        " g5 . . . c6 . e6 . | f#6 . . . . . e6 . | d#6 . . . . . . . | f#6 . . . . . . .") },
-    S: { ch: ["Em", "C", "D", "B", "Em", "C", "Am", "B"], g: "drive", b: "walk", d: "8", harm: true,
-      mel: ZL(8, 8, "e5 f#5 g5 a5 b5 . g5 . | c6 . b5 . g5 . e5 . | d5 f#5 a5 d6 . . a5 . | d#6 . . . b5 . f#5 . |" +
-        " g5 a5 b5 e6 . . b5 . | c6 b5 g5 e5 c5 e5 g5 c6 | e6 . d6 . c6 . a5 . | b5 . . . d#6 . f#6 .") }
+    I: { ch: ["E", "E", "E", "A-B"], g: "riff", b: "line", d: "mix",
+      riff: ZL(8, 4, "e2 . e2 e2 g2 . a2 . | e2 . e2 e2 d3 . c#3 b2 | e2 . e2 e2 g2 . a2 . | a2 . a2 b2 . . b2 ."),
+      bass: ZL(8, 4, "e1 . e1 e1 g1 . a1 . | e1 . e1 e1 d2 . c#2 b1 | e1 . e1 e1 g1 . a1 . | a1 . a1 b1 . . b1 ."),
+      mel: ZL(8, 4, "b5 . g#5 . e5 . f#5 g#5 | b5 . . . . . _ _ | c#6 . b5 . g#5 . e5 f#5 | a5 . g#5 . f#5 . . .") },
+    A: { ch: ["E", "B", "C#m", "A", "E", "B", "A", "B"], g: "chug", gv: 0.6, c: "cut", b: "oct", d: "mix",
+      mel: ZL(8, 8, "e5 . e5 f#5 g#5 . e5 . | f#5 . d#5 . b4 . _ _ | e5 . e5 f#5 g#5 . b5 . | c#6 . b5 . g#5 . _ _ |" +
+        " e5 . e5 f#5 g#5 . e5 . | f#5 . d#5 . b4 . b4 c#5 | e5 . . . f#5 . g#5 . | f#5 . . . . . _ _") },
+    B: { ch: ["A", "B", "C#m", "B7"], g: "drive", b: "run", d: "8",
+      mel: ZL(8, 4, "a5 . g#5 . f#5 . e5 . | f#5 . g#5 . a5 . b5 . | c#6 . . . b5 . g#5 . | a5 . . . b5 . d#6 .") },
+    C: { ch: ["A", "B", "G#m", "C#m", "F#m", "B", "E", "E"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "e6 . . . . . c#6 b5 | d#6 . . . . . e6 f#6 | g#6 . . . f#6 . e6 . | e6 . . . . . c#6 . |" +
+        " c#6 . . . . . e6 . | d#6 . . . c#6 . b5 . | e6 . . . . . . . | e6 . . . _ _ _ _") },
+    S: { ch: ["E", "E", "A", "B", "E", "E", "A", "B"], g: "riff", b: "line", d: "mix", harm: true,
+      riff: ZL(8, 8, "e2 . e2 e2 g2 . a2 . | e2 . e2 e2 d3 . c#3 b2 | a2 . a2 a2 c#3 . e3 . | b2 . b2 b2 d#3 . f#3 . |" +
+        " e2 . e2 e2 g2 . a2 . | e2 . e2 e2 d3 . c#3 b2 | a2 . a2 a2 c#3 . e3 . | b2 . b2 b2 d#3 . f#3 ."),
+      bass: ZL(8, 8, "e1 . e1 e1 g1 . a1 . | e1 . e1 e1 d2 . c#2 b1 | a1 . a1 a1 c#2 . e2 . | b1 . b1 b1 d#2 . f#2 . |" +
+        " e1 . e1 e1 g1 . a1 . | e1 . e1 e1 d2 . c#2 b1 | a1 . a1 a1 c#2 . e2 . | b1 . b1 b1 d#2 . f#2 ."),
+      mel: ZL(8, 8, "e6 . b5 . e6 . f#6 g#6 | b6 . . . g#6 . e6 . | c#6 . a5 . c#6 . e6 f#6 | f#6 . d#6 . b5 . _ _ |" +
+        " e6 . b5 . e6 . f#6 g#6 | b6 . . . c#7 . b6 . | a6 . g#6 . f#6 . e6 . | d#6 . . . f#6 . b6 .") }
   } });
 
 /* =========================================================================================
-   2 ロープの 面：ト短調 ♩=176。前奏は 3・3・2 の キメ。A は ハーフ（ゆれる ロープ）で クリーンと 動く ベースだけ、
-   2回目（A2）は 刻みと 8ビートが 入る。サビ（C）は ツーバスで 一気に 走る */
-var ZS2_A = "g5 . . . . . bb5 a5 | g5 . . . f5 . eb5 . | d5 . . . f5 . bb5 . | a5 . . . . . _ _ |" +
-  " g5 . . . d6 . . . | c6 . . . bb5 . g5 . | g5 . . . eb5 . c5 . | d5 . . . f#5 . a5 .";
-var ZS2_CH = ["Gm", "Eb", "Bb", "F", "Gm", "Eb", "Cm", "D"];
-var ZS2 = zsSong({ title: "ロープの たに", bpm: 176, per: 8, play: zsbPlay, rk: { key: 7, sc: "minor" },
+   2 ロープの 面：ト長調 ♩=160。前奏は 3・3・2 の キメ。A は ハーフ（ゆれる ロープ）で 刻みと はねる ベース、
+   2回目（A2）は はねる 16分の ドラムに。サビ（C）は 2ビートで 明るく 走る */
+var ZS2_A = "b4 . d5 . g5 . . . | f#5 . e5 . d5 . _ _ | e5 . g5 . b5 . . . | c6 . b5 . g5 . _ _ |" +
+  " b4 . d5 . g5 . a5 . | a5 . f#5 . d5 . _ _ | e5 . . . g5 . c6 . | a5 . . . . . _ _";
+var ZS2_CH = ["G", "D", "Em", "C", "G", "D", "C", "D"];
+var ZS2 = zsSong({ title: "ロープの たに", bpm: 160, per: 8, play: zsbPlay, rk: { key: 7, sc: "major" },
   order: ["I", "A", "B", "C", "A2", "B", "C"],
   sec: {
-    I: { ch: ["Gm", "F"], g: "riff", b: "line", d: "kime", k: [0, 3, 6],
-      riff: ZL(8, 2, "g2 . . g2 . . bb2 . | f2 . . f2 . . a2 ."),
-      bass: ZL(8, 2, "g1 . . g1 . . bb1 . | f1 . . f1 . . a1 ."),
-      mel: ZL(8, 2, "d6 . . c6 . . bb5 . | c6 . . a5 . . f5 .") },
-    A: { ch: ZS2_CH, g: "none", c: "arp", b: "walk", d: "half", mel: ZL(8, 8, ZS2_A) },
-    A2: { ch: ZS2_CH, g: "drive", gv: 0.6, c: "arp", cv: 0.7, b: "walk", d: "8", mel: ZL(8, 8, ZS2_A) },
-    B: { ch: ["Eb", "F", "Gm", "D"], g: "drive", b: "run", d: "8",
-      mel: ZL(8, 4, "bb5 . . . g5 . eb5 . | c6 . . . a5 . f5 . | d6 . . . bb5 . g5 . | f#5 . . . a5 . d6 .") },
-    C: { ch: ["Gm", "Eb", "Bb", "F", "Cm", "Eb", "D", "D"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "d6 . . . . . . bb5 | g6 . . . . . f6 eb6 | f6 . . . . . d6 . | c6 . . . . . a5 c6 |" +
-        " eb6 . . . . . d6 c6 | bb5 . . . g5 . bb5 . | a5 . . . . . f#5 . | d6 . . . . . . .") }
+    I: { ch: ["G", "F-C"], g: "riff", b: "line", d: "kime", k: [0, 3, 6],
+      riff: ZL(8, 2, "g2 . . g2 . . f2 . | f2 . . f2 . . c3 ."),
+      bass: ZL(8, 2, "g1 . . g1 . . f1 . | f1 . . f1 . . c2 ."),
+      mel: ZL(8, 2, "d6 . . b5 . . a5 . | c6 . . a5 . . g5 .") },
+    A: { ch: ZS2_CH, g: "chug", gv: 0.55, cp: "X..x..x.X...x.x.", c: "cut", b: "oct", d: "half", mel: ZL(8, 8, ZS2_A) },
+    A2: { ch: ZS2_CH, g: "drive", gv: 0.6, c: "cut", b: "oct", d: "mix", mel: ZL(8, 8, ZS2_A) },
+    B: { ch: ["Am", "Bm", "C", "D"], g: "drive", b: "run", d: "8",
+      mel: ZL(8, 4, "c6 . . . a5 . e5 . | d6 . . . b5 . f#5 . | e6 . . . c6 . g5 . | f#6 . . . . . a5 .") },
+    C: { ch: ["C", "D", "Bm", "Em", "C", "D", "G", "G"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "g6 . . . . . e6 d6 | f#6 . . . . . g6 a6 | b6 . . . a6 . g6 . | g6 . . . . . e6 . |" +
+        " e6 . . . g6 . a6 . | a6 . . . . . f#6 . | g6 . . . . . . . | g6 . . . _ _ _ _") }
   } });
 
 /* =========================================================================================
-   3 しゃぼん玉の 面：ロ短調 ♩=172 → サビは ニ長調。クリーンの 16分の アルペジオが 主役（ふわふわ 浮かぶ）、
-   A は ライドで 軽く 走り、サビは 高い クリーンと グロッケンの きらきらを 重ねる */
-var ZS3 = zsSong({ title: "しゃぼんの そら", bpm: 172, per: 8, play: zsbPlay, rk: { key: 11, sc: "minor" },
+   3 しゃぼん玉の 面：ニ長調 ♩=164。クリーンの 16分の アルペジオが 主役（ふわふわ 浮かぶ）、
+   A は はねる ドラムを 軽めに、サビは 2ビートに 高い クリーンと グロッケンの きらきらを 重ねる */
+var ZS3 = zsSong({ title: "しゃぼんの そら", bpm: 164, per: 8, play: zsbPlay, rk: { key: 2, sc: "major", ld: "kira" },
   order: ["I", "A", "B", "C"],
   sec: {
-    I: { ch: ["Bm", "Gmaj7"], g: "none", c: "arp16", b: "half", d: "hat", mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
-    A: { ch: ["Bm", "Gmaj7", "D", "A", "Bm", "Gmaj7", "Em7", "F#7"], g: "none", c: "arp", b: "walk", d: "ride",
-      mel: ZL(8, 8, "f#5 . . . d5 . b4 . | d5 . . . . . f#5 . | a5 . . . f#5 . d5 . | e5 . . . . . c#5 . |" +
-        " d5 . . . f#5 . b5 . | b5 . . . a5 . g5 . | g5 . . . e5 . b4 . | a#4 . . . c#5 . e5 .") },
-    B: { ch: ["Em", "F#m", "G", "A"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8",
+    I: { ch: ["Dmaj7", "Gmaj7"], g: "none", c: "arp16", b: "half", d: "hat", mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
+    A: { ch: ["D", "A", "Bm", "F#m", "G", "D", "Em", "A"], g: "none", c: "arp", b: "oct", d: "mix", dv: 0.8, ld: "gtr",
+      mel: ZL(8, 8, "f#5 . a5 . d6 . a5 . | c#6 . . . a5 . e5 . | d5 . f#5 . b5 . a5 . | a5 . . . f#5 . _ _ |" +
+        " g5 . b5 . d6 . b5 . | a5 . . . f#5 . d5 . | e5 . g5 . b5 . a5 . | a5 . . . . . _ _") },
+    B: { ch: ["Em", "F#m", "G", "A"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8", ld: "gtr",
       mel: ZL(8, 4, "e5 . . . g5 . b5 . | f#5 . . . a5 . c#6 . | g5 . . . b5 . d6 . | e6 . . . c#6 . a5 .") },
-    C: { ch: ["D", "A", "Bm", "F#m", "G", "D", "Em", "A"], g: "open", gv: 0.8, c: "arp16", co: 12, cv: 0.8, b: "run", d: "8", harm: true, ld: "kira",
-      mel: ZL(8, 8, "f#6 . . . . . e6 d6 | e6 . . . . . c#6 . | d6 . . . . . b5 . | c#6 . . . . . a5 . |" +
-        " b5 . . . d6 . g6 . | f#6 . . . . . a5 . | g5 . . . b5 . e6 . | e6 . . . . . . .") }
+    C: { ch: ["G", "A", "F#m", "Bm", "Em", "A", "D", "D"], g: "open", gv: 0.8, c: "arp16", co: 12, cv: 0.8, b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "d6 . . . . . b5 a5 | c#6 . . . . . d6 e6 | f#6 . . . e6 . c#6 . | d6 . . . . . b5 . |" +
+        " b5 . . . . . d6 . | c#6 . . . b5 . a5 . | d6 . . . . . . . | d6 . . . _ _ _ _") }
   } });
 
 /* =========================================================================================
-   4 はみがき粉の 面：嬰ヘ短調 ♩=192。16分の ハイハットと 休みの多い リフ（チューブを しぼる）。
-   B と K は キメの 連打（全員で 同じ所を 打つ）。サビは ツーバス */
-var ZS4 = zsSong({ title: "はみがきこの こうじょう", bpm: 192, per: 8, play: zsbPlay, rk: { key: 6, sc: "minor" },
+   4 はみがき粉の 面：イ長調 ♩=176。休みの多い リフ（チューブを しぼる）と 16分の ハイハット。
+   A は ラップのように 同じ 型を くり返す 旋律、B と K は キメの 連打、サビは 2ビート */
+var ZS4 = zsSong({ title: "はみがきこの こうじょう", bpm: 176, per: 8, play: zsbPlay, rk: { key: 9, sc: "major" },
   order: ["I", "A", "B", "C", "K", "C"],
   sec: {
-    I: { ch: ["F#m", "D-E"], g: "riff", b: "line", d: "16",
-      riff: ZL(8, 2, "f#2 . _ f#2 _ f#2 a2 b2 | d3 . _ d3 e3 . _ e3"),
-      bass: ZL(8, 2, "f#1 . _ f#1 _ f#1 a1 b1 | d2 . _ d2 e2 . _ e2"),
+    I: { ch: ["A", "G-D"], g: "riff", b: "line", d: "mix",
+      riff: ZL(8, 2, "a2 . _ a2 _ a2 c3 c#3 | g2 . _ g2 d3 . _ d3"),
+      bass: ZL(8, 2, "a1 . _ a1 _ a1 c2 c#2 | g1 . _ g1 d2 . _ d2"),
       mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
-    A: { ch: ["F#m", "D", "E", "C#m", "F#m", "D", "Bm", "C#"], g: "drive", gv: 0.7, c: "arp16", cv: 0.6, b: "run", d: "16",
-      mel: ZL(8, 8, "c#5 . . c#5 . . e5 . | f#5 . . . e5 . d5 . | e5 . . e5 . . g#5 . | g#5 . . . . . _ _ |" +
-        " a5 . . a5 . . c#6 . | d6 . . . c#6 . a5 . | b5 . . . f#5 . d5 . | f5 . . . g#5 . c#6 .") },
-    B: { ch: ["D", "E", "F#m", "C#7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6],
-      mel: ZL(8, 4, "a5 . . . . . b5 . | b5 . . . . . c#6 . | c#6 . . . . . e6 . | f6 . . . . . . .") },
-    C: { ch: ["F#m", "D", "A", "E", "F#m", "D", "Bm-C#7", "C#7"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "c#6 . . . . . . a5 | f#6 . . . . . e6 d6 | e6 . . . . . c#6 . | b5 . . . . . g#5 b5 |" +
-        " c#6 . . . e6 . f#6 . | f#6 . . . . . d6 . | d6 . . . c#6 . . . | g#5 . . . . . . .") },
-    K: { ch: ["F#m", "F#m", "D", "E"], g: "kime", b: "kime", d: "kime", k: [0, 2, 3, 5, 6],
+    A: { ch: ["A", "E", "F#m", "D", "A", "E", "D", "E"], g: "chug", gv: 0.6, cp: "X.xx..x.X.xx..x.", c: "cut", cv: 0.7, b: "oct", d: "16",
+      mel: ZL(8, 8, "c#5 . c#5 e5 . c#5 a4 . | b4 . b4 e5 . b4 g#4 . | a4 . a4 c#5 . a4 f#4 . | a4 . . . _ _ _ _ |" +
+        " c#5 . c#5 e5 . c#5 a5 . | g#5 . e5 . b4 . _ _ | a4 . a4 d5 . f#5 a5 . | g#5 . . . e5 . _ _") },
+    B: { ch: ["D", "E", "C#m", "F#m"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6],
+      mel: ZL(8, 4, "a5 . . . . . b5 . | b5 . . . . . c#6 . | c#6 . . . . . e6 . | f#6 . . . . . e6 .") },
+    C: { ch: ["D", "E", "C#m", "F#m", "Bm", "E", "A", "A"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "f#5 . a5 . d6 . . . | e6 . . . b5 . g#5 . | c#6 . . . e6 . c#6 . | a5 . . . . . c#6 . |" +
+        " d6 . . . c#6 . b5 . | b5 . . . g#5 . e5 . | a5 . . . . . . . | a5 . c#6 . e6 . a6 .") },
+    K: { ch: ["A", "A", "D", "E"], g: "kime", b: "kime", d: "kime", k: [0, 2, 3, 5, 6],
       mel: ZL(8, 4, ZS_E + " | " + ZS_E + " | a5 b5 c#6 d6 e6 f#6 e6 d6 | e6 . . . . . g#5 b5") }
   } });
 
 /* =========================================================================================
-   5 くらい ランタンの 面：嬰ハ短調 ♩=170。ベースが 半音ずつ 下がる（C#→C→B→A#…）暗い 前奏と A。
-   ドラムは タムで 進み、刻みは 入れずに クリーンだけ。B から 刻みが 入り、サビは 8ビートで 開く */
-var ZS5 = zsSong({ title: "ランタンの どうくつ", bpm: 170, per: 8, play: zsbPlay, rk: { key: 1, sc: "minor" },
+   5 くらい ランタンの 面：ロ短調 ♩=150（サビは ニ長調）。どうくつらしく 重い リフの 前奏と、はねる ドラムの A。
+   B で 上がって、サビで ぱっと 明るい ニ長調に ぬける（ランタンが ともる） */
+var ZS5 = zsSong({ title: "ランタンの どうくつ", bpm: 150, per: 8, play: zsbPlay, rk: { key: 11, sc: "minor" },
   order: ["I", "A", "B", "C"],
   sec: {
-    I: { ch: ["C#m", "C#m", "C#m7", "F#"], g: "none", c: "arp", b: "line", d: "tom",
-      bass: ZL(8, 4, "c#2 . . . . . . . | c2 . . . . . . . | b1 . . . . . . . | a#1 . . . . . . ."),
+    I: { ch: ["Bm", "Bm", "G", "A"], g: "riff", c: "arp", cv: 0.7, b: "line", d: "half",
+      riff: ZL(8, 4, "b2 . b2 b2 d3 . e3 . | b2 . b2 b2 f3 . e3 d3 | g2 . g2 g2 . . a2 . | a2 . a2 a2 c#3 . e3 ."),
+      bass: ZL(8, 4, "b1 . b1 b1 d2 . e2 . | b1 . b1 b1 f2 . e2 d2 | g1 . g1 g1 . . a1 . | a1 . a1 a1 c#2 . e2 ."),
       mel: ZL(8, 4, zsRep(ZS_E, 4)) },
-    A: { ch: ["C#m", "C#m", "C#m7", "F#", "A", "G#7", "C#m", "G#7"], g: "none", c: "arp", b: "line", d: "tom",
-      bass: ZL(8, 8, zsRep("c#2 c#2 c#2 c#2 c#2 c#2 c#2 c#2", 1) + " | " + zsRep("c2 c2 c2 c2 c2 c2 c2 c2", 1) + " | " +
-        zsRep("b1 b1 b1 b1 b1 b1 b1 b1", 1) + " | " + zsRep("a#1 a#1 a#1 a#1 a#1 a#1 a#1 a#1", 1) + " | " +
-        zsRep("a1 a1 a1 a1 a1 a1 a1 a1", 1) + " | " + zsRep("g#1 g#1 g#1 g#1 g#1 g#1 g#1 g#1", 1) + " | " +
-        zsRep("c#2 c#2 c#2 c#2 c#2 c#2 c#2 c#2", 1) + " | g#1 g#1 g#1 g#1 g#1 g#1 c2 d#2"),
-      mel: ZL(8, 8, "g#4 . . . c#5 . e5 . | g#5 . . . . . e5 . | e5 . . . b4 . c#5 . | c#5 . . . a#4 . f#4 . |" +
-        " e5 . . . a5 . c#6 . | c6 . . . . . g#5 f#5 | e5 . . . . . g#5 . | g#5 . . . . . _ _") },
-    B: { ch: ["A", "A#dim", "B", "G#7"], g: "drive", b: "run", d: "8",
-      mel: ZL(8, 4, "c#6 . . . e6 . . . | c#6 . . . e6 . . . | d#6 . . . f#6 . . . | f#6 . . . . . d#6 .") },
-    C: { ch: ["C#m", "A", "E", "B", "C#m", "A", "F#m-G#7", "G#7"], g: "open", c: "ring", b: "run", d: "8", harm: true,
-      mel: ZL(8, 8, "e6 . . . . . . c#6 | c#6 . . . . . e6 . | e6 . . . . . b5 . | d#6 . . . . . f#6 . |" +
-        " g#6 . . . . . . . | e6 . . . . . c#6 . | c#6 . . . c6 . . . | d#6 . . . . . . .") }
+    A: { ch: ["Bm", "G", "D", "A", "Bm", "G", "Em", "F#"], g: "chug", gv: 0.55, c: "arp", b: "oct", d: "mix",
+      mel: ZL(8, 8, "f#5 . . . d5 . b4 . | d5 . b4 . g4 . _ _ | a4 . d5 . f#5 . a5 . | e5 . . . c#5 . _ _ |" +
+        " f#5 . . . d5 . b4 . | b4 . d5 . g5 . b5 . | b5 . a5 . g5 . e5 . | f#5 . . . a#4 . c#5 .") },
+    B: { ch: ["Em", "F#m", "G", "A"], g: "drive", b: "run", d: "8",
+      mel: ZL(8, 4, "g5 . . . b5 . e6 . | a5 . . . c#6 . f#6 . | b5 . . . d6 . g6 . | e6 . . . c#6 . a5 .") },
+    C: { ch: ["D", "A", "Bm", "F#m", "G", "D", "G-A", "A"], g: "open", c: "ring", b: "run", d: "8", harm: true, key: 2, sc: "major",
+      mel: ZL(8, 8, "f#6 . . . . . e6 d6 | e6 . . . . . a5 . | d6 . . . . . f#6 . | c#6 . . . . . a5 . |" +
+        " b5 . . . d6 . g6 . | f#6 . . . . . d6 . | d6 . . . e6 . . . | e6 . . . . . . .") }
   } });
 
 /* =========================================================================================
-   6 ガムの 面：イ短調 ♩=188。ベースと ギターが 同じ リフを ねばっこく 弾く 前奏、A は 動く ベース（walk）。
-   2回目の サビ（C2）は 1音 上の ロ短調へ 転調（M の 1小節で F#7 の キメ）、T で 半音ずつ もどって 頭へ */
-var ZS6 = zsSong({ title: "ガムの おか", bpm: 188, per: 8, play: zsbPlay, rk: { key: 9, sc: "minor" },
+   6 ガムの 面：イ長調 ♩=172。ベースと ギターが 同じ ブルースっぽい リフを ねばっこく 弾く 前奏、A は はねる ノリ。
+   2回目の サビ（C2）は 1音 上の ロ長調へ 転調（M の 1小節で F#7 の キメ）、T で もどって 頭へ */
+var ZS6 = zsSong({ title: "ガムの おか", bpm: 172, per: 8, play: zsbPlay, rk: { key: 9, sc: "major" },
   order: ["I", "A", "C", "A", "M", "C2", "T"],
   sec: {
-    I: { ch: ["Am", "Am"], g: "riff", b: "line", d: "8",
+    I: { ch: ["A", "A"], g: "riff", b: "line", d: "mix",
       riff: ZL(8, 2, "a2 . a2 c3 . a2 d3 d#3 | e3 . d3 c3 . a2 g2 g#2"),
       bass: ZL(8, 2, "a1 . a1 c2 . a1 d2 d#2 | e2 . d2 c2 . a1 g1 g#1"),
       mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
-    A: { ch: ["Am", "F", "C", "G", "Am", "F", "Dm", "E"], g: "drive", gv: 0.6, c: "arp", b: "walk", d: "8",
-      mel: ZL(8, 8, "a4 . c5 . e5 . a5 . | a5 . . . g5 . f5 . | e5 . . . g5 . c6 . | b5 . . . . . _ _ |" +
-        " c6 . . . b5 . a5 . | a5 . . . c6 . f6 . | f6 . . . e6 . d6 . | e6 . . . . . b5 .") },
-    C: { ch: ["F", "G", "Em", "Am", "F", "G", "E", "E"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "c6 . . . . . a5 . | d6 . . . . . b5 . | e6 . . . . . g6 . | e6 . . . . . . . |" +
-        " f6 . . . e6 . c6 . | d6 . . . . . g6 . | g#6 . . . . . e6 . | b5 . . . . . . .") },
+    A: { ch: ["A", "E", "F#m", "D", "A", "E", "Bm", "E"], g: "chug", gv: 0.6, c: "cut", b: "oct", d: "mix",
+      mel: ZL(8, 8, "c#5 . e5 . a5 . . . | g#5 . e5 . b4 . _ _ | a4 . c#5 . f#5 . e5 . | d5 . f#5 . a5 . _ _ |" +
+        " c#6 . . . b5 . a5 . | g#5 . . . e5 . b4 . | d5 . f#5 . b5 . a5 . | g#5 . . . . . _ _") },
+    C: { ch: ["D", "E", "C#m", "F#m", "D", "E", "A", "A"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "a5 . . . . . f#5 a5 | b5 . . . . . c#6 d6 | e6 . . . c#6 . g#5 . | c#6 . . . . . a5 . |" +
+        " d6 . . . c#6 . a5 . | b5 . . . e6 . g#6 . | a6 . . . . . . . | a6 . . . _ _ _ _") },
     M: { ch: ["F#7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6], fill: false,
       mel: ZL(8, 1, "c#6 . . c#6 . . a#5 .") },
-    C2: { ch: ["G", "A", "F#m", "Bm", "G", "A", "F#", "F#"], g: "open", c: "ring", b: "run", d: "2b", harm: true, key: 11,
-      mel: ZL(8, 8, "d6 . . . . . b5 . | e6 . . . . . c#6 . | f#6 . . . . . a6 . | f#6 . . . . . . . |" +
-        " g6 . . . f#6 . d6 . | e6 . . . . . a6 . | a#6 . . . . . f#6 . | c#6 . . . . . . .") },
-    T: { ch: ["F", "G"], g: "open", b: "run", d: "8",
-      mel: ZL(8, 2, "a5 . . . c6 . f6 . | g5 . . . b5 . d6 .") }
+    C2: { ch: ["E", "F#", "D#m", "G#m", "E", "F#", "B", "B"], g: "open", c: "ring", b: "run", d: "punk", harm: true, key: 11,
+      mel: ZL(8, 8, "b5 . . . . . g#5 b5 | c#6 . . . . . d#6 e6 | f#6 . . . d#6 . a#5 . | d#6 . . . . . b5 . |" +
+        " e6 . . . d#6 . b5 . | c#6 . . . f#6 . a#6 . | b6 . . . . . . . | b6 . . . _ _ _ _") },
+    T: { ch: ["G", "E7"], g: "open", b: "run", d: "8",
+      mel: ZL(8, 2, "b5 . . . d6 . g6 . | g#5 . . . b5 . d6 .") }
   } });
 
 /* =========================================================================================
-   7 むしばの しろ 1：ハ短調（和声的短音階）♩=196。いちばん 速い。前奏から 16分の 刻みと ツーバス、
-   B は 減和音を はさんで 上がり、ソロ（S）は シ（導音）を 効かせた 速い ツインギター */
-var ZS7 = zsSong({ title: "むしばの しろ", bpm: 196, per: 8, play: zsbPlay, rk: { key: 0, sc: "minor" },
+   7 むしばの しろ 1：ニ短調 ♩=184（サビは ヘ長調）。前奏は 低い ドロップの リフと ツーバス。
+   A は はねる ドラムに 刻み、B で 上がって、サビは 長調に ぬけて 大きく 歌う。ソロ（S）は ツインギター */
+var ZS7 = zsSong({ title: "むしばの しろ", bpm: 184, per: 8, play: zsbPlay, rk: { key: 2, sc: "minor" },
   order: ["I", "A", "B", "C", "S", "C"],
   sec: {
-    I: { ch: ["Cm", "Ab", "Fm", "G"], g: "16", b: "run", d: "2b",
-      mel: ZL(8, 4, "c6 . . . . . b5 . | c6 . . . eb6 . . . | f6 . . . . . eb6 . | d6 . . . b5 . g5 .") },
-    A: { ch: ["Cm", "Cm", "Ab", "Bb", "Fm", "G", "Cm", "G"], g: "drive", gv: 0.7, c: "arp", b: "run", d: "8",
-      mel: ZL(8, 8, "g5 . . . . . c6 . | eb6 . . . d6 . c6 . | c6 . . . . . ab5 . | bb5 . . . d6 . f6 . |" +
-        " f6 . . . eb6 . c6 . | d6 . . . b5 . g5 . | c6 . . . g5 . eb5 . | d5 . . . . . _ _") },
-    B: { ch: ["Ab", "Bb", "Bdim", "G"], g: "16", b: "run", d: "16",
-      mel: ZL(8, 4, "eb6 . . . c6 . ab5 . | f6 . . . d6 . bb5 . | f6 . . . d6 . b5 . | g5 . . . b5 . d6 .") },
-    C: { ch: ["Cm", "Ab", "Eb", "Bb", "Fm", "Ab", "G", "G"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "c6 . . . eb6 . g6 . | g6 . . . . . f6 eb6 | eb6 . . . . . bb5 . | d6 . . . . . f6 . |" +
-        " f6 . . . . . ab6 . | eb6 . . . c6 . ab5 . | b5 . . . d6 . f6 . | g6 . . . . . . .") },
-    S: { ch: ["Cm", "Ab", "Fm", "G", "Cm", "Ab", "Bdim", "G"], g: "16", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "c6 b5 c6 d6 eb6 d6 c6 g5 | ab5 g5 ab5 c6 eb6 c6 ab5 eb5 | f5 g5 ab5 c6 f6 eb6 c6 ab5 | b5 . d6 . f6 . g6 . |" +
-        " g6 f6 eb6 d6 c6 . g5 . | ab5 c6 eb6 ab6 . . g6 . | f6 d6 b5 ab5 f5 ab5 b5 d6 | b5 . . . . . . .") }
+    I: { ch: ["Dm", "Dm", "Bb", "C"], g: "riff", b: "line", d: "2b",
+      riff: ZL(8, 4, "d2 . d2 d2 f2 . g2 . | d2 . d2 d2 c3 . a2 . | bb2 . bb2 bb2 . . c3 . | c3 . c3 c3 c3 c3 c3 c3"),
+      bass: ZL(8, 4, "d1 . d1 d1 f1 . g1 . | d1 . d1 d1 c2 . a1 . | bb1 . bb1 bb1 . . c2 . | c2 . c2 c2 c2 c2 c2 c2"),
+      mel: ZL(8, 4, "a5 . . . . . f5 g5 | a5 . . . c6 . a5 . | bb5 . . . d6 . f6 . | e6 . . . . . . .") },
+    A: { ch: ["Dm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A"], g: "chug", gv: 0.65, c: "cut", b: "oct", d: "mix",
+      mel: ZL(8, 8, "d5 . d5 f5 a5 . f5 . | f5 . d5 . bb4 . _ _ | e5 . e5 g5 c6 . g5 . | e5 . c#5 . a4 . _ _ |" +
+        " d5 . d5 f5 a5 . d6 . | d6 . c6 . bb5 . f5 . | g5 . bb5 . d6 . bb5 . | a5 . . . c#6 . e6 .") },
+    B: { ch: ["Gm", "A", "Bb", "C"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "g5 . . . bb5 . d6 . | a5 . . . c#6 . e6 . | bb5 . . . d6 . f6 . | c6 . . . e6 . g6 .") },
+    C: { ch: ["F", "C", "Dm", "Am", "Bb", "C", "Dm", "A"], g: "open", c: "ring", b: "run", d: "punk", harm: true, key: 5, sc: "major",
+      mel: ZL(8, 8, "a6 . . . . . g6 f6 | g6 . . . . . e6 . | f6 . . . e6 . d6 . | c6 . . . . . a5 . |" +
+        " bb5 . . . d6 . f6 . | e6 . . . . . g6 . | f6 . . . . . d6 . | e6 . . . c#6 . a5 .") },
+    S: { ch: ["Dm", "Bb", "C", "A", "Dm", "Bb", "Gm", "A"], g: "16", b: "walk", d: "2b", harm: true,
+      mel: ZL(8, 8, "d6 c6 a5 f5 d5 f5 a5 d6 | f6 d6 bb5 f5 d5 f5 bb5 d6 | e6 c6 g5 e5 c5 e5 g5 c6 | c#6 . e6 . a6 . . . |" +
+        " a6 g6 f6 e6 d6 . a5 . | bb5 d6 f6 bb6 . . a6 . | g6 f6 d6 bb5 g5 bb5 d6 g6 | e6 . . . c#6 . a5 .") }
   } });
 
 /* =========================================================================================
-   8 むしばの しろ 2・3（城の おく）：変ロ短調 ♩=180。リードは バイオリン（ギタリストが 持ちかえる 作風）。
-   タムの 前奏 → 8ビートの A → 16分の B → ツーバスの サビ。ソロ（S）だけ ギターに もどして ハモる */
-var ZS8 = zsSong({ title: "しろの おく", bpm: 180, per: 8, play: zsbPlay, rk: { key: 10, sc: "minor", ld: "vn" },
+   8 むしばの しろ 2・3（城の おく）：ホ短調 ♩=170（サビは ト長調）。リードは バイオリン（ソロだけ ギター）。
+   ブルースっぽい リフの 前奏 → はねる A → 16分の B → 2ビートの サビ */
+var ZS8 = zsSong({ title: "しろの おく", bpm: 170, per: 8, play: zsbPlay, rk: { key: 4, sc: "minor", ld: "vn" },
   order: ["I", "A", "B", "C", "S", "C"],
   sec: {
-    I: { ch: ["Bbm", "Gb-F"], g: "none", c: "arp", b: "half", d: "tom",
-      mel: ZL(8, 2, "f6 . . . . . . . | db6 . . . c6 . . .") },
-    A: { ch: ["Bbm", "Gb", "Db", "Ab", "Bbm", "Gb", "Ebm", "F"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8",
-      mel: ZL(8, 8, "f5 . . . bb5 . c6 . | db6 . . . . . bb5 . | ab5 . . . f5 . db5 . | eb5 . . . . . c5 . |" +
-        " db5 . . . f5 . bb5 . | bb5 . . . ab5 . gb5 . | gb5 . . . eb5 . bb4 . | a4 . . . c5 . f5 .") },
-    B: { ch: ["Gb", "Ab", "Fsus4", "F"], g: "16", b: "run", d: "16",
-      mel: ZL(8, 4, "bb5 . . . db6 . . . | c6 . . . eb6 . . . | bb5 . . . c6 . . . | a5 . . . c6 . f6 .") },
-    C: { ch: ["Bbm", "Gb", "Db", "Ab", "Ebm", "Gb", "F", "F"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "f6 . . . . . db6 . | db6 . . . . . bb5 db6 | f6 . . . . . ab6 . | eb6 . . . . . c6 . |" +
-        " gb6 . . . . . f6 eb6 | db6 . . . . . bb5 . | c6 . . . . . a5 . | f6 . . . . . . .") },
-    S: { ch: ["Bbm", "Gb", "Ebm", "F", "Bbm", "Gb", "Ab", "F"], g: "16", b: "walk", d: "2b", harm: true, ld: "gtr",
-      mel: ZL(8, 8, "bb5 c6 db6 f6 bb6 . f6 . | gb6 f6 db6 bb5 gb5 bb5 db6 gb6 | f6 . eb6 . db6 . bb5 . | a5 c6 f6 a6 . . f6 . |" +
-        " f6 eb6 db6 c6 bb5 . f5 . | gb5 bb5 db6 gb6 . . f6 . | eb6 c6 ab5 eb5 c5 eb5 ab5 c6 | a5 . . . . . . .") }
+    I: { ch: ["Em", "C-B"], g: "riff", b: "line", d: "mix",
+      riff: ZL(8, 2, "e2 . e2 g2 . e2 a2 a#2 | c3 . . . b2 . . ."),
+      bass: ZL(8, 2, "e1 . e1 g1 . e1 a1 a#1 | c2 . . . b1 . . ."),
+      mel: ZL(8, 2, "b5 . . . . . . . | g5 . . . f#5 . . .") },
+    A: { ch: ["Em", "C", "G", "D", "Em", "C", "Am", "B"], g: "chug", gv: 0.6, c: "arp", b: "oct", d: "mix",
+      mel: ZL(8, 8, "e5 . g5 . b5 . . . | c6 . b5 . g5 . _ _ | d5 . g5 . b5 . d6 . | d6 . c6 . a5 . _ _ |" +
+        " e5 . g5 . b5 . e6 . | e6 . d6 . c6 . g5 . | a5 . c6 . e6 . c6 . | b5 . . . d#6 . f#6 .") },
+    B: { ch: ["C", "D", "Bm", "Em"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "e6 . . . c6 . g5 . | f#6 . . . d6 . a5 . | d6 . . . b5 . f#5 . | g6 . . . e6 . b5 .") },
+    C: { ch: ["C", "D", "Bm", "Em", "Am", "D", "G", "G-B"], g: "open", c: "ring", b: "run", d: "punk", harm: true, key: 7, sc: "major",
+      mel: ZL(8, 8, "e6 . . . g6 . c7 . | a6 . . . f#6 . d6 . | d6 . . . f#6 . b6 . | g6 . . . . . e6 . |" +
+        " c6 . . . e6 . a6 . | f#6 . . . . . d6 . | g6 . . . . . . . | g6 . . . f#6 . d#6 .") },
+    S: { ch: ["Em", "C", "D", "B", "Em", "C", "Am", "B"], g: "16", b: "walk", d: "2b", harm: true, ld: "gtr",
+      mel: ZL(8, 8, "e6 d6 b5 g5 e5 g5 b5 e6 | e6 c6 g5 e5 c5 e5 g5 c6 | d6 . a5 . f#5 . d5 . | d#5 f#5 b5 d#6 f#6 . . . |" +
+        " g6 f#6 e6 d6 e6 . b5 . | c6 . e6 . g6 . . . | a6 g6 e6 c6 a5 c6 e6 a6 | f#6 . . . d#6 . b5 .") }
   } });
 
 /* =========================================================================================
-   9 むしばの しろ 4（おうの へや・6体との 再戦）：ヘ短調 ♩=186。いちばん 重い。前奏は 低い リードに
-   オクターブ下を 重ね、16分の 刻みと ツーバス。サビは 高い所で のばし、ソロは ハモリで 駆け上がる */
-var ZS9 = zsSong({ title: "おうの へや", bpm: 186, per: 8, play: zsbPlay, rk: { key: 5, sc: "minor" },
+   9 むしばの しろ 4（おうの へや・6体との 再戦）：嬰ヘ短調 ♩=178（サビは イ長調）。いちばん 重い。
+   前奏は 低い リードに オクターブ下を 重ねて ツーバス。サビは 長調で 高く 歌い、ソロは ハモリで 駆け上がる */
+var ZS9 = zsSong({ title: "おうの へや", bpm: 178, per: 8, play: zsbPlay, rk: { key: 6, sc: "minor" },
   order: ["I", "A", "C", "S", "C"],
   sec: {
-    I: { ch: ["Fm", "Db", "Bbm", "C"], g: "16", b: "run", d: "2b", oct: true,
-      mel: ZL(8, 4, "c5 . . . . . . . | db5 . . . . . . . | bb4 . . . . . . . | c5 . . . e5 . g5 .") },
-    A: { ch: ["Fm", "Fm", "Db", "Eb", "Bbm", "Db", "C", "C"], g: "drive", gv: 0.75, c: "arp", b: "run", d: "8",
-      mel: ZL(8, 8, "f5 . . . ab5 . c6 . | c6 . . . bb5 . ab5 . | ab5 . . . . . f5 . | g5 . . . . . eb5 . |" +
-        " f5 . . . bb5 . db6 . | db6 . . . c6 . ab5 . | c6 . . . bb5 . g5 . | e5 . . . . . _ _") },
-    C: { ch: ["Db", "Eb", "Cm", "Fm", "Bbm", "Db", "C", "C"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "f6 . . . . . ab6 . | g6 . . . . . eb6 . | eb6 . . . . . g6 . | f6 . . . . . . . |" +
-        " db6 . . . . . f6 . | ab6 . . . . . f6 . | e6 . . . . . g6 . | c6 . . . . . . .") },
-    S: { ch: ["Fm", "Db", "Eb", "C", "Fm", "Db", "Bbm", "C"], g: "16", b: "walk", d: "2b", harm: true,
-      mel: ZL(8, 8, "f5 g5 ab5 c6 f6 . c6 . | db6 c6 ab5 f5 db5 f5 ab5 db6 | eb6 . bb5 . g5 . eb5 . | e5 g5 c6 e6 g6 . . . |" +
-        " ab6 g6 f6 e6 f6 . c6 . | db6 . f6 . ab6 . . . | f6 . db6 . bb5 . f5 . | g5 . . . c6 . e6 .") }
+    I: { ch: ["F#m", "D", "Bm", "C#"], g: "16", b: "run", d: "2b", oct: true,
+      mel: ZL(8, 4, "c#5 . . . . . . . | d5 . . . . . . . | b4 . . . . . . . | c#5 . . . f5 . g#5 .") },
+    A: { ch: ["F#m", "F#m", "D", "E", "Bm", "D", "C#", "C#"], g: "chug", gv: 0.7, c: "cut", b: "oct", d: "mix",
+      mel: ZL(8, 8, "f#5 . f#5 a5 c#6 . a5 . | b5 . a5 . f#5 . _ _ | a5 . . . f#5 . d5 . | e5 . g#5 . b5 . _ _ |" +
+        " d5 . f#5 . b5 . d6 . | d6 . c#6 . a5 . f#5 . | f5 . g#5 . c#6 . . . | c#6 . . . _ _ _ _") },
+    C: { ch: ["D", "E", "C#m", "F#m", "Bm", "D", "C#", "C#"], g: "open", c: "ring", b: "run", d: "punk", harm: true, key: 9, sc: "major",
+      mel: ZL(8, 8, "f#6 . . . . . e6 d6 | e6 . . . . . g#6 . | g#6 . . . e6 . c#6 . | c#6 . . . . . a5 . |" +
+        " b5 . . . d6 . f#6 . | a6 . . . . . f#6 . | f6 . . . . . g#6 . | c#6 . . . . . . .") },
+    S: { ch: ["F#m", "D", "E", "C#", "F#m", "D", "Bm", "C#"], g: "16", b: "walk", d: "2b", harm: true,
+      mel: ZL(8, 8, "f#5 g#5 a5 c#6 f#6 . c#6 . | d6 c#6 a5 f#5 d5 f#5 a5 d6 | e6 . b5 . g#5 . e5 . | f5 g#5 c#6 f6 g#6 . . . |" +
+        " a6 g#6 f#6 f6 f#6 . c#6 . | d6 . f#6 . a6 . . . | f#6 . d6 . b5 . f#5 . | g#5 . . . c#6 . f6 .") }
   } });
 
 /* =========================================================================================
-   10 ケーキの おしろ（かくし面・59_oo.js）：ニ短調 ♩=190 → サビは ヘ長調。あまくて こわい。
-   リードに グロッケンを 重ね（あまい）、A は 16分の クリーンと 動く ベース、サビは ツーバスで 長調に ぬける */
-var ZS10 = zsSong({ title: "ケーキの おしろ", bpm: 190, per: 8, play: zsbPlay, rk: { key: 2, sc: "minor", ld: "kira" },
+   10 ケーキの おしろ（かくし面・59_oo.js）：ニ長調 ♩=180。あまくて にぎやか。
+   リードに グロッケンを 重ね（あまい）、A は はねる ドラムと 16分の クリーン、サビは 2ビート */
+var ZS10 = zsSong({ title: "ケーキの おしろ", bpm: 180, per: 8, play: zsbPlay, rk: { key: 2, sc: "major", ld: "kira" },
   order: ["I", "A", "B", "C"],
   sec: {
-    I: { ch: ["Dm", "A7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6],
-      mel: ZL(8, 2, "a5 . d6 . f6 . a6 . | g6 . e6 . c#6 . a5 .") },
-    A: { ch: ["Dm", "Bb", "Gm", "A", "Dm", "Bb", "C", "A"], g: "drive", gv: 0.6, c: "arp16", cv: 0.6, b: "walk", d: "8",
-      mel: ZL(8, 8, "d5 . . . a5 . . . | bb5 . . . a5 . f5 . | g5 . . . . . d5 . | e5 . . . c#5 . a4 . |" +
-        " f5 . . . a5 . d6 . | d6 . . . c6 . bb5 . | c6 . . . g5 . e5 . | c#6 . . . . . _ _") },
-    B: { ch: ["Bb", "C", "Am", "C7"], g: "16", b: "run", d: "16",
-      mel: ZL(8, 4, "f5 . . . bb5 . d6 . | e6 . . . c6 . g5 . | a5 . . . c6 . e6 . | g6 . . . e6 . c6 .") },
-    C: { ch: ["F", "C", "Dm", "Bb", "F", "C", "Bb-C", "A"], g: "open", c: "ring", b: "run", d: "2b", harm: true, key: 5, sc: "major",
-      mel: ZL(8, 8, "c6 . . . . . f6 . | e6 . . . . . c6 . | d6 . . . . . a5 . | d6 . . . . . f6 . |" +
-        " a5 . . . c6 . f6 . | g6 . . . . . e6 . | f6 . . . e6 . . . | c#6 . . . . . e6 .") }
+    I: { ch: ["D", "A7"], g: "kime", b: "kime", d: "kime", k: [0, 3, 6],
+      mel: ZL(8, 2, "a5 . d6 . f#6 . a6 . | g6 . e6 . c#6 . a5 .") },
+    A: { ch: ["D", "Bm", "G", "A", "D", "Bm", "Em", "A"], g: "chug", gv: 0.55, c: "arp16", cv: 0.6, b: "walk", d: "mix",
+      mel: ZL(8, 8, "d5 . . . a5 . . . | b5 . . . a5 . f#5 . | g5 . . . . . d5 . | e5 . . . c#5 . a4 . |" +
+        " f#5 . . . a5 . d6 . | d6 . . . c#6 . b5 . | b5 . . . g5 . e5 . | c#6 . . . . . _ _") },
+    B: { ch: ["G", "A", "F#m", "Bm"], g: "16", b: "run", d: "16",
+      mel: ZL(8, 4, "g5 . . . b5 . d6 . | a5 . . . c#6 . e6 . | f#5 . . . a5 . c#6 . | d6 . . . b5 . f#5 .") },
+    C: { ch: ["G", "A", "F#m", "Bm", "Em", "A", "D", "D"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "b5 . . . . . d6 . | c#6 . . . . . e6 . | a6 . . . f#6 . c#6 . | d6 . . . . . f#6 . |" +
+        " g6 . . . f#6 . e6 . | e6 . . . c#6 . a5 . | d6 . . . . . . . | d6 . f#6 . a6 . f#6 .") }
   } });
 
 /* =========================================================================================
-   ステージセレクト（ボスを 選ぶ 画面・rush の 待ち）：ニ短調 ♩=180。3・3・2 の キメの 前奏 → ライドで 走る A →
+   ステージセレクト（ボスを 選ぶ 画面・rush の 待ち）：ニ長調 ♩=168。3・3・2 の キメの 前奏 → はねる A →
    8ビートで 開く サビ。画面の 文字の 邪魔を しないよう 全体を 2割 小さく（rk.vol＝0.8） */
-var ZSSEL = zsSong({ title: "ステージセレクト", bpm: 180, per: 8, play: zsbPlay, rk: { key: 2, sc: "minor", vol: 0.8 },
+var ZSSEL = zsSong({ title: "ステージセレクト", bpm: 168, per: 8, play: zsbPlay, rk: { key: 2, sc: "major", vol: 0.8 },
   order: ["I", "A", "C"],
   sec: {
-    I: { ch: ["Dm", "Bb"], g: "riff", b: "line", d: "kime", k: [0, 3, 6],
-      riff: ZL(8, 2, "d3 . . d3 . . c3 . | bb2 . . bb2 . . a2 ."),
-      bass: ZL(8, 2, "d2 . . d2 . . c2 . | bb1 . . bb1 . . a1 ."),
+    I: { ch: ["D", "C-G"], g: "riff", b: "line", d: "kime", k: [0, 3, 6],
+      riff: ZL(8, 2, "d3 . . d3 . . c3 . | c3 . . c3 . . g2 ."),
+      bass: ZL(8, 2, "d2 . . d2 . . c2 . | c2 . . c2 . . g1 ."),
       mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
-    A: { ch: ["Dm", "Bb", "C", "Am", "Dm", "Bb", "Gm", "A"], g: "drive", gv: 0.65, c: "arp", b: "run", d: "ride",
-      mel: ZL(8, 8, "d5 . . . f5 . a5 . | bb5 . . . a5 . f5 . | g5 . . . e5 . c5 . | e5 . . . . . _ _ |" +
-        " d5 . f5 . a5 . d6 . | d6 . . . c6 . bb5 . | bb5 . . . a5 . g5 . | a5 . . . c#6 . e6 .") },
-    C: { ch: ["Bb", "C", "Am", "Dm", "Gm", "C", "A", "A7"], g: "open", c: "ring", b: "walk", d: "8", harm: true,
-      mel: ZL(8, 8, "f6 . . . . . d6 . | e6 . . . . . c6 . | c6 . . . e6 . a5 . | d6 . . . . . . . |" +
-        " bb5 . . . d6 . g6 . | g6 . . . f6 . e6 . | e6 . . . c#6 . a5 . | g5 . . . e5 . c#5 .") }
+    A: { ch: ["D", "A", "Bm", "G", "D", "A", "G", "A"], g: "chug", gv: 0.55, c: "cut", b: "oct", d: "mix",
+      mel: ZL(8, 8, "f#5 . . . a5 . d6 . | c#6 . . . a5 . e5 . | d5 . f#5 . b5 . . . | b5 . a5 . g5 . _ _ |" +
+        " f#5 . a5 . d6 . f#6 . | e6 . . . c#6 . a5 . | b5 . . . g5 . d5 . | e5 . . . . . _ _") },
+    C: { ch: ["G", "A", "F#m", "Bm", "Em", "A", "D", "A7"], g: "open", c: "ring", b: "walk", d: "8", harm: true,
+      mel: ZL(8, 8, "d6 . . . . . b5 a5 | c#6 . . . . . e6 . | f#6 . . . e6 . c#6 . | d6 . . . . . b5 . |" +
+        " b5 . . . e6 . g6 . | e6 . . . c#6 . a5 . | d6 . . . . . . . | c#6 . . . e6 . g6 .") }
   } });
 
 /* =========================================================================================
-   オープニング（あらすじ〜ビルの なめ上げ。49_opening.js）：イ短調 ♩=192・18小節＝144歩×(30/192)秒＝22.5秒。
+   オープニング（あらすじ〜ビルの なめ上げ。49_opening.js）：イ長調 ♩=192・18小節＝144歩×(30/192)秒＝22.5秒。
    OP_LOGO（1350コマ÷60＝22.5秒）で 題字が 入り タイトルの 曲へ 切りかわるので、1回で ちょうど 終わる 長さに してある
    （長さを 変えるときは OP_LOGO と 合わせる）。
      I 2小節  0〜2.5秒    リフの キメ
-     A 8小節  2.5〜12.5秒 あらすじ（文字は 13.7秒まで）。クリーンと 8分の ベースで 静かめに
-     C 6小節  12.5〜20秒  ビルを なめ上げる（13.7〜20.7秒）。ツーバスの サビ
+     A 8小節  2.5〜12.5秒 あらすじ（文字は 13.7秒まで）。はねる ドラムと クリーンで 静かめに
+     C 6小節  12.5〜20秒  ビルを なめ上げる（13.7〜20.7秒）。2ビートの サビ
      E 2小節  20〜22.5秒  キメと 小太鼓の ロールで ためて、題字の 瞬間（タイトルの 頭の シンバル）へ */
-var ZSOP = zsSong({ title: "オープニング", bpm: 192, per: 8, play: zsbPlay, rk: { key: 9, sc: "minor" },
+var ZSOP = zsSong({ title: "オープニング", bpm: 192, per: 8, play: zsbPlay, rk: { key: 9, sc: "major" },
   order: ["I", "A", "C", "E"],
   sec: {
-    I: { ch: ["Am", "Am-E"], g: "riff", b: "line", d: "kime", k: [0, 2, 3, 4, 6],
-      riff: ZL(8, 2, "a2 . a2 a2 c3 . d3 . | e3 . d3 c3 b2 . g#2 ."),
-      bass: ZL(8, 2, "a1 . a1 a1 c2 . d2 . | e2 . d2 c2 b1 . g#1 ."),
+    I: { ch: ["A", "A-E"], g: "riff", b: "line", d: "kime", k: [0, 2, 3, 4, 6],
+      riff: ZL(8, 2, "a2 . a2 a2 c#3 . d3 . | e3 . d3 c#3 b2 . g#2 ."),
+      bass: ZL(8, 2, "a1 . a1 a1 c#2 . d2 . | e2 . d2 c#2 b1 . g#1 ."),
       mel: ZL(8, 2, ZS_E + " | " + ZS_E) },
-    A: { ch: ["Am", "F", "G", "Em", "Am", "F", "Dm", "E"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "8",
-      mel: ZL(8, 8, "e5 . . . . . a4 b4 | c5 . . . d5 . e5 . | d5 . . . . . b4 c5 | b4 . . . . . _ _ |" +
-        " e5 . . . a5 . c6 . | c6 . . . a5 . f5 . | f5 . . . e5 . d5 . | e5 . . . . . _ _") },
-    C: { ch: ["F", "G", "Em", "Am", "F", "G-E"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 6, "a5 . . . . . c6 . | b5 . . . . . d6 . | e6 . . . d6 . b5 . | c6 . . . . . . . |" +
-        " a5 . c6 . f6 . e6 . | d6 . . . b5 . g#5 .") },
+    A: { ch: ["A", "E", "F#m", "D", "A", "E", "D", "E"], g: "drive", gv: 0.6, c: "arp", b: "run", d: "mix",
+      mel: ZL(8, 8, "e5 . . . . . a4 b4 | b4 . . . g#4 . e4 . | c#5 . . . d5 . e5 . | d5 . . . . . _ _ |" +
+        " e5 . . . a5 . c#6 . | b5 . . . g#5 . e5 . | f#5 . . . e5 . d5 . | e5 . . . . . _ _") },
+    C: { ch: ["D", "E", "C#m", "F#m", "D", "E"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 6, "a5 . . . . . c#6 . | b5 . . . . . e6 . | e6 . . . c#6 . g#5 . | c#6 . . . . . . . |" +
+        " a5 . c#6 . f#6 . e6 . | d6 . . . b5 . g#5 .") },
     E: { ch: ["E", "E7"], g: "kime", b: "kime", d: "roll", k: [0, 3, 6], fill: false,
       mel: ZL(8, 2, ZS_E + " | g#5 . a5 . b5 . d6 .") }
   } });
 
 /* =========================================================================================
-   タイトル（題字の 瞬間から タイトル画面の 間 ずっと）：イ短調 ♩=176。頭の 1歩で シンバルと 和音（題字が 飛びこむ 瞬間）。
-   A は クリーンと 動く ベース（ラ→ソ→ファ→ミと 下がる 和音）、サビは ツーバス、S は ツインギターの ソロ */
-var ZSTTL = zsSong({ title: "タイトル", bpm: 176, per: 8, play: zsbPlay, rk: { key: 9, sc: "minor" },
+   タイトル（題字の 瞬間から タイトル画面の 間 ずっと）：イ長調 ♩=168。頭の 1歩で シンバルと 和音（題字が 飛びこむ 瞬間）。
+   A は はねる ドラムと 刻み・動く ベース、サビは 2ビート、S は ツインギターの ソロ */
+var ZSTTL = zsSong({ title: "タイトル", bpm: 168, per: 8, play: zsbPlay, rk: { key: 9, sc: "major" },
   order: ["I", "A", "C", "S"],
   sec: {
-    I: { ch: ["Am", "E7"], g: "open", b: "half", d: "half",
-      mel: ZL(8, 2, "e6 . . . . . . . | d6 . . . b5 . g#5 .") },
-    A: { ch: ["Am", "G", "F", "E", "Dm", "Am", "Bm7b5", "E"], g: "drive", gv: 0.7, c: "arp", b: "walk", d: "8",
-      mel: ZL(8, 8, "a4 . c5 . e5 . . . | d5 . . . b4 . g4 . | a4 . c5 . f5 . . . | e5 . . . . . _ _ |" +
-        " f5 . e5 . d5 . a5 . | c6 . . . b5 . a5 . | d6 . . . a5 . f5 . | g#5 . . . . . e5 .") },
-    C: { ch: ["F", "G", "Em", "Am", "Dm", "G", "Esus4-E", "E"], g: "open", c: "ring", b: "run", d: "2b", harm: true,
-      mel: ZL(8, 8, "a5 . . . c6 . f6 . | e6 . . . d6 . . . | b5 . . . e6 . g6 . | e6 . . . . . . . |" +
-        " f6 . . . e6 . d6 . | d6 . . . b5 . g5 . | a5 . . . g#5 . . . | b5 . . . . . . .") },
-    S: { ch: ["Am", "F", "G", "E", "Am", "F", "Dm", "E"], g: "drive", b: "run", d: "16", harm: true,
-      mel: ZL(8, 8, "a5 b5 c6 b5 a5 e5 c5 e5 | f5 a5 c6 a5 f5 c5 a4 c5 | g5 b5 d6 b5 g5 d5 b4 d5 | e5 g#5 b5 d6 e6 . . . |" +
-        " e6 d6 c6 b5 a5 . e5 . | f5 g5 a5 c6 f6 . e6 . | d6 c6 a5 f5 d5 f5 a5 . | g#5 . . . b5 . d6 .") }
+    I: { ch: ["A", "E"], g: "open", b: "half", d: "half",
+      mel: ZL(8, 2, "e6 . . . . . . . | e6 . . . b5 . g#5 .") },
+    A: { ch: ["A", "E", "F#m", "C#m", "D", "A", "Bm", "E"], g: "chug", gv: 0.6, c: "cut", b: "walk", d: "mix",
+      mel: ZL(8, 8, "a4 . c#5 . e5 . . . | e5 . . . b4 . g#4 . | a4 . c#5 . f#5 . . . | e5 . . . . . _ _ |" +
+        " f#5 . e5 . d5 . a5 . | c#6 . . . b5 . a5 . | d6 . . . a5 . f#5 . | g#5 . . . . . e5 .") },
+    C: { ch: ["D", "E", "C#m", "F#m", "Bm", "E", "A", "A"], g: "open", c: "ring", b: "run", d: "punk", harm: true,
+      mel: ZL(8, 8, "a5 . . . d6 . f#6 . | e6 . . . . . b5 . | c#6 . . . e6 . g#6 . | f#6 . . . . . c#6 . |" +
+        " d6 . . . c#6 . b5 . | b5 . . . g#5 . e5 . | a5 . . . . . . . | a5 . . . c#6 . e6 .") },
+    S: { ch: ["A", "E", "F#m", "D", "A", "E", "D", "E"], g: "drive", b: "run", d: "16", harm: true,
+      mel: ZL(8, 8, "a5 b5 c#6 b5 a5 e5 c#5 e5 | b4 e5 g#5 e5 b5 g#5 e5 g#5 | f#5 a5 c#6 a5 f#5 c#5 a4 c#5 | d5 f#5 a5 d6 f#6 . . . |" +
+        " e6 d6 c#6 b5 a5 . e5 . | g#5 . b5 . e6 . . . | f#6 e6 d6 a5 f#5 d5 f#5 a5 | g#5 . . . b5 . d6 .") }
   } });
 
 /* 面の添字（0〜10）→ 曲。21_songs.js の T_STAGE を ゼロの曲に 差しかえる（本編の13曲は T_STAGE13 に残してある）。

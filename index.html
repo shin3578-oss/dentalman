@@ -1601,7 +1601,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-13 18:09";
+var BUILD_AT="2026-12-13 20:30";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -3757,6 +3757,43 @@ var MSMID=mkS({title:"中ボス戦", q:126, u:4, per:16, rk:{key:10,sc:"minor",l
 var T_STAGE=[MS1,MS2,MS3,MS4,MS5,MS6,MS7,MS8,MS9,MS10,MS11,MS12,MS13];
 var T_CASTLE=[MSC1,MSC2,MSC3];
 var T_BOSS=MSBOSS, T_FINAL=MSFINAL, T_END=MSEND, T_SELECT=MSSEL, T_MID=MSMID;
+
+/* ===== 21_songs_mid.js ===== */
+/* 中ボス戦の曲を デンタルマンゼロの ボス戦の曲にする（2026-12-13 院長「中ボスの時の音楽はデンタルマンゼロのボスの音楽にしてほしい」）。
+   中身は _work/2026-12-08_デンタルマンゼロ/game/src/21_songs.js の T_BOSS（ニ短調 bpm182）をそのまま。作曲の部品 mkSong は本編と同じ（比べて一致）。
+   L と ORDER は ゼロの部品で 本編には無いので ここだけに置く。21_songs.js の T_MID（12/11 の中ボス曲）を 上書きする */
+var T_MID=(function(){
+function L(bars, s){
+  var out=[], t=s.split(/\s+/), i;
+  for(i=0;i<t.length;i++){
+    if(t[i]===""||t[i]==="|") continue;
+    out.push(t[i]==="."?null:parseInt(t[i],10));
+  }
+  if(out.length!==bars*8) throw new Error("旋律の歩数が合わない: "+out.length+"（"+bars+"小節なら"+(bars*8)+"）: "+s);
+  return out;
+}
+var ORDER=["I","A","A2","B","C","C2","D","C","C2"];
+return mkSong({bpm:182, key:5, order:ORDER, gtr:"gallop", drum:"gallop", bass:"gallop", vv:0.27, gv:0.17,
+  sec:{
+    I:{chord:[5,5], gtr:"trem", drum:"lite", bass:"root8", inst:true, crash:false, fill:false, gv:0.14,
+       lead:L(2,"17 17 . 24 24 . 20 . | 17 17 . 24 24 . 25 .")},
+    A:{chord:[5,1,3,0], gtr:"gallop", drum:"gallop", bass:"gallop",
+       lead:L(4,"17 17 . 24 24 . 20 . | 13 13 . 20 20 . 17 . | 15 15 . 22 22 . 19 . | 16 16 . 19 . . 16 .")},
+    A2:{chord:[5,1,3,0], gtr:"gallop", drum:"gallop", bass:"gallop",
+       lead:L(4,"24 24 . 27 27 . 24 . | 25 25 . 22 22 . 20 . | 22 22 . 27 27 . 24 . | 24 24 . 19 . . 16 .")},
+    B:{chord:[10,1,0,0], gtr:"stab", drum:"tight16", bass:"walk4", vv:0.28,
+       lead:L(4,"22 . 25 . 22 . 25 . | 25 . 22 . 25 . 22 . | 24 . . 19 24 . 27 . | 27 . . . . . 24 19")},
+    C:{chord:[1,3,5,5], sabi:true, gtr:"ring", drum:"double", bass:"eight", vv:0.30, gv:0.18,
+       lead:L(4,"17 . 25 . 22 . . . | 19 . 27 . 24 . . . | 24 . 27 . 25 24 . 22 | 22 . 20 . 17 . . ."),
+       lead2:L(4,". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . 17 . 20 24")},
+    C2:{chord:[1,3,0,5], sabi:true, gtr:"ring", drum:"double", bass:"eight", vv:0.30, gv:0.18,
+       lead:L(4,"17 . 25 . 22 . . . | 19 . 27 . 24 . . . | 24 . 19 . 16 . 24 . | 24 . . . 20 . 17 ."),
+       lead2:L(4,". . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . 24 . 17 .")},
+    D:{chord:[10,5,1,0], gtr:"trem", drum:"halfrock", bass:"drop", vv:0.29, harm:true, gv:0.14,
+       lead:L(4,"22 22 . 25 . . . . | 20 20 . 17 . . . . | 13 13 . 17 . 20 . 25 | 24 . . . 19 . 16 ."),
+       lead2:L(4,". . . . . 22 25 . | . . . . . 20 17 . | . . . . . . . . | . . . . . . . .")}
+  }});
+})();
 
 /* ===== 21_songs_sel.js ===== */
 /* ボス選択の画面の曲を 12/11 の作り直しの前の曲に戻す（2026-12-13 院長「選択画面も、オープニングも、以前のものにして」）。
@@ -16269,6 +16306,7 @@ function mzReset(){
   /* 中間地点が 中ボスより 先（道しるべの順）＝もう 倒して 通った所から やり直す：出さない。
      中間地点が 手前なら また出る（ロックマンと同じ） */
   if(stageCP>=0 && LV.cps && LV.cps[stageCP] && mzAfter(LV.cps[stageCP][0],LV.cps[stageCP][1],c,fr)) MZ.done=true;
+  if(cpMid) MZ.done=true;                        /* 中ボスを倒した所から やり直す（56_checkpoint.js cpMidSet）：もう出さない */
 }
 /* 列 c1・床 f1 が 列 c0・床 f0 より 道しるべの 先か。同じ 道しるべに いちばん近いときは その先の 道しるべの 向き（左右）で 決める */
 function mzAfter(c1,f1,c0,f0){
@@ -16354,6 +16392,7 @@ function mzOpen(x){
   mzRestore();
   MZ.on=false; MZ.done=true;
   if(MZ_FREED.indexOf(MZ.key)<0) MZ_FREED.push(MZ.key);
+  if(typeof cpMidSet==="function") cpMidSet(MZ.c,MZ.fr);   /* 倒した所を 中間地点に（2026-12-13 院長） */
   score+=MZ_SCORE;
   /* 大きな回復を1つ：kind なし＝歯ブラシの絵・体力 8（25_game.js updatePickups。小さい回復 life は 5）。
      消えない（life を 長く）。床の 少し上から 落ちる */
@@ -23891,9 +23930,14 @@ function updateEtankPanel(){
      ・人数が尽きたら今までどおり GAME OVER（Retry は面の最初から）
    ボスラッシュ（rushMode）は今までどおり（やられたら GAME OVER）。 */
 var LIVES_START=3, lives=LIVES_START, stageCP=-1, cpMsgT=0;
+/* 中ボスを倒した所も 中間地点にする（2026-12-13 院長「チェックポイントを、中ボスの後に作ってほしい」）。
+   cpMid＝{c:列, fr:床の行}。中ボスを倒して 門が開いたとき（33_midboss_zero.js mzOpen）に入る。
+   入っている間は やられたら 中ボスの広間（倒した所）から。中ボスは もう出さない（mzReset）。
+   その先の 中間地点（cps）を通ったら そちらが 戻り先になり cpMid は 外す */
+var cpMid=null;
 
 /* 面を最初から始めるとき（50_main.js startGame） */
-function cpStart(){ lives=LIVES_START; stageCP=-1; cpMsgT=0; MZ_MET=0; }   /* MZ_MET＝中ボスに会った回数（33_midboss_zero.js。1回目だけ 会話を全部） */
+function cpStart(){ lives=LIVES_START; stageCP=-1; cpMsgT=0; MZ_MET=0; cpMid=null; }   /* MZ_MET＝中ボスに会った回数（33_midboss_zero.js。1回目だけ 会話を全部） */
 
 /* 毎コマ（25_game.js update）。中間地点を通ったら覚える */
 function cpTick(p){
@@ -23902,10 +23946,20 @@ function cpTick(p){
   for(var i=stageCP+1;i<LV.cps.length;i++){
     var c=LV.cps[i], x=c[0]*TS+TS/2, fy=c[1]*TS;
     if(Math.abs(p.x+p.w/2-x)<24 && Math.abs(p.y+p.h-fy)<40){
-      stageCP=i; cpMsgT=100;
+      stageCP=i; cpMsgT=100; cpMid=null;
       if(typeof SFX!=="undefined" && SFX.pick) SFX.pick();
     }
   }
+}
+
+/* 中ボスを倒した（33_midboss_zero.js mzOpen）。そこを 戻り先にする。
+   中ボスより 手前の 旗は 通ったことにする（後ろの 旗に 触っても 戻り先が 前に 戻らないように）。 */
+function cpMidSet(c,fr){
+  if(!LV || rushMode) return;
+  cpMid={c:c, fr:fr};
+  for(var i=0;LV.cps && i<LV.cps.length;i++)
+    if(!mzAfter(LV.cps[i][0],LV.cps[i][1],c,fr)) stageCP=Math.max(stageCP,i);
+  cpMsgT=100;
 }
 
 /* やられたあと（25_game.js の p.dead が 0 になったとき）。人数が残っていれば中間地点から再開して true */
@@ -23919,7 +23973,13 @@ function cpRespawn(){
   /* 拾ったエナメル缶は置き直さない（置き直すと「拾う→わざとやられる」で何個でも集まる。2026-12-08） */
   if(eGot && etankHere) etankHere.got=true;
   gearOnBegin();                    /* ベルが無ければ特殊武器のエネルギーはやられたときのまま（53_gear.js） */
-  if(stageCP>=0 && LV.cps && LV.cps[stageCP]){
+  if(cpMid){                        /* 中ボスを倒した所から（広間の床・中ボスが いた列） */
+    var q=player;
+    q.x=cpMid.c*TS+2; q.y=cpMid.fr*TS-PH_STAND; q.cpx=q.x; q.cpy=q.y;
+    cam.x=Math.max(0,Math.min(LVW-VW,q.x-VW/2));
+    cam.y=Math.max(0,Math.min(LVH-VH,q.y-VH*0.58));
+  }
+  else if(stageCP>=0 && LV.cps && LV.cps[stageCP]){
     var c=LV.cps[stageCP], p=player;
     p.x=c[0]*TS+2; p.y=c[1]*TS-PH_STAND; p.cpx=p.x; p.cpy=p.y;
     cam.x=Math.max(0,Math.min(LVW-VW,p.x-VW/2));

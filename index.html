@@ -1601,7 +1601,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-13 21:34";
+var BUILD_AT="2026-12-13 21:45";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -21772,29 +21772,73 @@ function buildGrid(){
 /* 全クリア（第1章8体＋大先生＋第2章4体）で 主人公を大先生に切りかえられる（2026-12-13 院長「全クリアしたら、おおせんせいがつかえるように」）。
    ボタンは選択画面の説明の下に JS で足す（index.html を触らない）。全クリア前は 隠して しんちゃまくんに戻す */
 function allCleared(){ return castleOpen() && ch2Unlocked() && ch2DoneAll(); }
+/* 切りかえは 絵つきの 2つの ボタン（2026-12-13 院長「プレイヤー切り替えの時、文字だけでなく、イラストで」。
+   ゼロの 選択画面の「キャラ」の箱（59_oo.js ooSelBuild・index.html #chara-box）と 同じ形：えらんでいる方が 金色に光る） */
+function skinFace(cv,key){
+  var c2=cv.getContext?cv.getContext("2d"):null;
+  if(!c2) return;
+  var im=(typeof BOSS_IMG!=="undefined" && BOSS_IMG)?BOSS_IMG[key]:null;
+  c2.clearRect(0,0,48,48);
+  if(!im) return;
+  if(!im.complete || !im.naturalWidth){ if(im.addEventListener && !im._skinWait){ im._skinWait=true; im.addEventListener("load",function(){ skinButton(); }); } return; }
+  /* 絵は 高さ 約30。顔が 分かるように 上半身（上から 23行）を 2倍で（ゼロ ooDrawFace と同じ） */
+  var sc=2, sh=Math.min(im.naturalHeight,23), w=im.naturalWidth;
+  c2.imageSmoothingEnabled=false;
+  c2.drawImage(im,0,0,w,sh,Math.round(24-w*sc/2),47-sh*sc,w*sc,sh*sc);
+}
 function skinButton(){
   if(typeof document==="undefined" || !document.getElementById || !document.createElement) return;
   var msg=document.getElementById("sel-msg");
   if(!msg || !msg.parentNode) return;
-  var bt=document.getElementById("skin-btn");
-  if(!bt){
-    bt=document.createElement("button");
-    if(!bt) return;
-    bt.type="button"; bt.id="skin-btn"; bt.className="go ghost";
-    if(bt.style){ bt.style.margin="6px auto 0"; bt.style.display="block"; }
-    if(bt.addEventListener) bt.addEventListener("click",function(){
-      audioInit();
-      PLAYER_SKIN=(PLAYER_SKIN==="sensei")?"shin":"sensei";
-      if(SFX.menu) SFX.menu();
-      skinButton();
+  var box=document.getElementById("skin-box");
+  if(!box){
+    box=document.createElement("div");
+    if(!box) return;
+    box.id="skin-box";
+    if(box.style){ box.style.margin="6px auto 0"; box.style.textAlign="center"; }
+    var h=document.createElement("p");
+    h.textContent="主人公（押して えらぶ）";
+    if(h.style){ h.style.margin="0 0 3px"; h.style.fontSize="12px"; h.style.color="#fff3b0"; h.style.fontWeight="bold"; h.style.textShadow="1px 1px 0 #0a2440"; }
+    box.appendChild(h);
+    var row=document.createElement("div");
+    if(row.style){ row.style.display="flex"; row.style.gap="8px"; row.style.justifyContent="center"; }
+    box.appendChild(row);
+    [["shin","しんちゃまくん"],["sensei","大先生"]].forEach(function(o){
+      var bt=document.createElement("button");
+      bt.type="button"; bt.id="skin-"+o[0];
+      if(bt.style){ bt.style.display="flex"; bt.style.flexDirection="column"; bt.style.alignItems="center"; bt.style.gap="1px";
+        bt.style.padding="4px 8px 3px"; bt.style.border="0"; bt.style.borderRadius="4px"; bt.style.cursor="pointer";
+        bt.style.font="bold 11px system-ui,sans-serif"; }
+      var cv=document.createElement("canvas");
+      cv.width=48; cv.height=48; cv.id="skin-cv-"+o[0];
+      if(cv.style){ cv.style.width="56px"; cv.style.height="56px"; cv.style.imageRendering="pixelated"; }
+      var sp=document.createElement("span"); sp.textContent=o[1];
+      bt.appendChild(cv); bt.appendChild(sp);
+      if(bt.addEventListener) bt.addEventListener("click",function(){
+        audioInit();
+        if(PLAYER_SKIN!==o[0]){ PLAYER_SKIN=o[0]; if(SFX.menu) SFX.menu(); if(o[0]==="sensei") flash=6; }
+        skinButton();
+      });
+      row.appendChild(bt);
     });
-    if(msg.parentNode.insertBefore && msg.nextSibling) msg.parentNode.insertBefore(bt,msg.nextSibling);
-    else if(msg.parentNode.appendChild) msg.parentNode.appendChild(bt);
+    if(msg.parentNode.insertBefore && msg.nextSibling) msg.parentNode.insertBefore(box,msg.nextSibling);
+    else if(msg.parentNode.appendChild) msg.parentNode.appendChild(box);
   }
   var ok=allCleared();
   if(!ok) PLAYER_SKIN="shin";
-  if(bt.style) bt.style.display=ok?"block":"none";
-  bt.textContent="主人公："+(PLAYER_SKIN==="sensei"?"大先生":"しんちゃまくん")+"（押すと 切りかえ）";
+  if(box.style) box.style.display=ok?"block":"none";
+  if(!ok) return;
+  ["shin","sensei"].forEach(function(k){
+    var bt=document.getElementById("skin-"+k), cv=document.getElementById("skin-cv-"+k), on=(PLAYER_SKIN===k);
+    if(bt && bt.style){
+      bt.style.background=on?"linear-gradient(180deg,#ffe27a,#e0a020)":"linear-gradient(180deg,#3a6b93,#234e75)";
+      bt.style.color=on?"#3a2000":"#bcd3e6";
+      bt.style.opacity=on?"1":".75";
+      bt.style.boxShadow=on?"inset 0 0 0 2px #fff6c0,0 0 10px #ffd84a":"inset 0 0 0 2px #12314d";
+      if(bt.setAttribute) bt.setAttribute("aria-pressed",on?"true":"false");
+    }
+    if(cv) skinFace(cv,k+"_stand");
+  });
 }
 function gotoSelect(){
   audioInit();

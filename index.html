@@ -1601,7 +1601,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-13 20:30";
+var BUILD_AT="2026-12-13 21:34";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -4239,7 +4239,7 @@ function gateSnapX(e,x0){
 function gmulOf(){ return (typeof BFX!=="undefined")?BFX.gmul:1; }
 function gravOf(w){ return (w?0.19:GRAV)*gmulOf(); }
 function fallOf(w){ var g=gmulOf(); return (w?2.7:MAXFALL)*(g<1?Math.max(0.62,g):1); }
-function jumpOf(w){ return w?-5.3:JUMPV; }
+function jumpOf(w){ return w?-5.3:(senseiOn()?SS_JUMPV:JUMPV); }   /* 大先生は 高さ1.5倍（39_sensei.js） */
 function playerInWater(){ var p=player; return inWaterY(p.y+p.h/2); }
 
 function moveY(e){
@@ -4661,6 +4661,7 @@ function update(){
   if(ready>0){ ready--; }
 
   var p=player;
+  if(p.ssGl>0) p.ssGl--;                       /* 大先生が はじいた 光（39_sensei.js ssGlint） */
   updateTileHold();                             /* 体に重なっている消える床は戻さない（10_core.js。動く前の位置で決める） */
 
   if(p.dead>0){
@@ -4749,7 +4750,7 @@ function update(){
     moveX(p);
   } else if(p.slide>0){
     p.slide--;
-    p.vx=p.face*5.0;                              /* ダッシュの速さ 4.3→5.0（院長「ダッシュも鈍い」2026-09-14） */
+    p.vx=p.face*(senseiOn()?SS_SLIDE:5.0);                              /* ダッシュの速さ 4.3→5.0（院長「ダッシュも鈍い」2026-09-14） */
     moveX(p);
     if(p.wallHit) p.slide=0;
     if(jumpEdge && footOnFloor(p) && headClear(p)){
@@ -4770,8 +4771,8 @@ function update(){
     /* 氷の上はすぐに止まれず、走り出しも遅い（2026-09-03 追加）。
        足もとのタイルが I のときだけ。 */
     var onIce=(tileAt(Math.floor((p.x+p.w/2)/TS),Math.floor((p.y+p.h+2)/TS))==="I");
-    var run=p.inW?RUN*0.82:RUN;
-    if(ZSLOW>0){ ZSLOW--; run*=0.5; }           /* 中ボス ペースティの ペーストを ふんでいる（32_bosses_zero.js。ゼロと同じ） */
+    var runB=senseiOn()?SS_RUN:RUN, run=p.inW?runB*0.82:runB;   /* 大先生は 1.6倍（39_sensei.js） */
+    if(ZSLOW>0){ ZSLOW--; if(!senseiOn()) run*=0.5; }   /* 大先生は ペーストでも 遅くならない */           /* 中ボス ペースティの ペーストを ふんでいる（32_bosses_zero.js。ゼロと同じ） */
     /* grounded は1フレームごとに立ったり消えたりするので条件に入れない。
        入れると、消えたフレームで速度がゼロにされて、すべらなくなる（2026-09-03）。 */
     if(onIce){
@@ -4785,11 +4786,12 @@ function update(){
        上へ動いている最中（vy<0）の grounded は、壁や天井にかすっただけの
        見せかけの1フレームなので数えない。ここを grounded だけで見ていると、
        空中で ▲＋A を連打したときにダッシュが何度も出てしまう（2026-09-06修正）。 */
-    if(p.grounded){ p.coyote=10;               /* 崖を離れて10フレームまでジャンプ可（感度。2026-09-14→09-24 院長「感度マックス」で8→10） */ if(p.vy>=0){ p.udashUsed=false; p.udashN=0; } } else if(p.coyote>0) p.coyote--;
+    if(p.grounded){ p.coyote=10;               /* 崖を離れて10フレームまでジャンプ可（感度。2026-09-14→09-24 院長「感度マックス」で8→10） */ if(p.vy>=0){ p.udashUsed=false; p.udashN=0; p.ssAir=false; } } else if(p.coyote>0) p.coyote--;
     if(p.buf>0) p.buf--;
     /* 空中でもう一度Bを押すと上空ダッシュ（院長指示 2026-09-23「上キー＋Aでなく、Bの重ね押しで3段階まで」）。
        3回使い切ったあとのBは、これまでどおり着地前の先行入力として覚えておく。水の中はBで泳ぐので出さない */
-    if(jumpEdge && !p.grounded && p.coyote<=0 && !p.inW && !p.udashUsed && p.udash<=0 && gearUdashMax()>0){ startUpDash(p); }   /* エアフロス・ブーツを取るまでは0回 */
+    if(jumpEdge && !p.grounded && p.coyote<=0 && !p.inW && p.udash<=0 && senseiOn() && !p.ssAir){ ssAirJump(p); }   /* 大先生：空中で もう1回（上空ダッシュより 先。39_sensei.js） */
+    else if(jumpEdge && !p.grounded && p.coyote<=0 && !p.inW && !p.udashUsed && p.udash<=0 && gearUdashMax()>0){ startUpDash(p); }   /* エアフロス・ブーツを取るまでは0回 */
     else if(jumpEdge) p.buf=16;                /* 着地の16フレーム前から押しておけば跳ぶ（感度。2026-09-14 12→09-24 16） */
     /* 水の中では何度でも水をかいて浮き上がれる（泳ぐ） */
     if(p.buf>0 && (p.coyote>0 || p.inW)){
@@ -4944,13 +4946,14 @@ function update(){
 
   /* --- 落下・トゲ ---
      穴に落ちたら一発でアウト（院長方針 2026-08-31）。体力に関係なくその場で終わり */
-  if(p.y>LVH+20) killPlayer();
+  if(p.y>LVH+20){ if(senseiOn()) ssReturn(p); else killPlayer(); }   /* 大先生は 手前の 床へ 戻る（体力は へらない） */
   /* 足もとと頭の両方を見る（天井のトゲ V・炎の柱・プレスは頭から当たる。2026-09-07） */
   /* トゲ（堀の底など）はロックマンと同じく一発で即死（院長指示 2026-09-13「下に落ちたらいっぱつ即死で」。以前は4ダメージで復活地点へ） */
   /* 倒した面の再訪でボス部屋に入ったあと（replayT）は、部屋の仕掛け（炎の柱・電気など）に当たらない＝上へ抜けるのを待つだけ */
   var tileSafe=(p.inv>0 || replayT>0);
   if(!tileSafe && (hazardPx(p.x+p.w/2,p.y+p.h-3) || hazardPx(p.x+p.w/2,p.y+3))){   /* トゲ＝即死。無敵時間中はすり抜けられる */
-    if(gearSpikeSoft(p)) hurtPlayer(4,false);   /* 天井のトゲ（V）はヘッドギアでダメージだけ（53_gear.js） */
+    if(senseiOn()) ssGlint(p);                  /* 大先生は トゲを はじく（39_sensei.js） */
+    else if(gearSpikeSoft(p)) hurtPlayer(4,false);   /* 天井のトゲ（V）はヘッドギアでダメージだけ（53_gear.js） */
     else killPlayer();
   }
   else if(!tileSafe && (hurtPx(p.x+p.w/2,p.y+p.h-3) || hurtPx(p.x+p.w/2,p.y+3))) hurtPlayer(gearHazDmg(4),false);   /* 電気・炎・プレスはダメージだけ（2026-09-15）。マウスピースで半分 */
@@ -5518,6 +5521,7 @@ function hurtPlayer(dmg,respawn,srcX){
   var p=player;
   if(p.inv>0||p.dead>0) return;
   if(gearKicking(p)) return;                    /* キックスライディング中は無敵（53_gear.js。トゲ・穴・溶岩は別＝killPlayer） */
+  if(senseiOn()){ ssGlint(p); return; }        /* 大先生：敵・弾・電気・炎では へらない（光って はじく。39_sensei.js） */
   if(p.bite>0) return;                          /* 特殊武器の技の間は無敵（4 ジンジバ・ダッシュの突進・6 アシッド・ダイブの急降下。28_wkit.js wInvSet。トゲ・穴・溶岩は別＝killPlayer） */
   p.hp-=dmg; p.inv=64; SFX.hurt(); shake=8;
   if(p.slide>0){ p.slide=0; if(!headClear(p)){ p.slide=1; p.crawl=true; } else { p.crawl=false; p.h=PH_STAND; p.y-=(PH_STAND-PH_SLIDE); } }
@@ -5584,7 +5588,7 @@ function updateLava(p){
     if(z.y>z.stopY && !WSTOP.on){ z.y=Math.max(z.stopY,z.y-LAVA_V); }   /* 時間停止中（特殊武器7）は せり上がらない */
     if(frame%3===0) part(z.c0*TS+Math.random()*(z.c1-z.c0+1)*TS,z.y,"#ffb03a",1,1.4);
     if(cx>=z.c0 && cx<=z.c1 && p.y+p.h-3>z.y && p.dead===0){
-      if(p.inv===0){ killPlayer(); z.y=z.start; z.active=false; }   /* 溶岩も一発で即死（2026-09-13） */
+      if(p.inv===0){ if(senseiOn()) ssReturn(p); else killPlayer(); z.y=z.start; z.active=false; }   /* 溶岩も一発で即死（2026-09-13） */
     }
     /* 主人公が遠くへ行ったら底へ戻す（戻ってきたときにもう一度） */
     if(Math.abs((p.x+p.w/2)-((z.c0+z.c1+1)*TS/2))>VW*1.5){ z.y=z.start; z.active=false; }
@@ -7410,6 +7414,10 @@ function pshot(o){
   o.big=o.big||0; o.cd=0;
   o.vy=o.vy||0; o.grav=o.grav||0; o.wid=(o.wid===undefined?curWeapon:o.wid);
   o.pierce=!!o.pierce; o.ghost=!!o.ghost;
+  if(senseiOn()){                               /* 大先生：弾が 強い（2倍）・ブラスターは 速い（1.5倍。ゼロと同じ。39_sensei.js） */
+    if(o.dmg>0) o.dmg*=2;
+    if(o.wid===0 && o.vx) o.vx*=1.5;
+  }
   pbullets.push(o);
   return o;
 }
@@ -7684,6 +7692,7 @@ function wUiCol(i){ var W=WEAPONS[i]; return (W && (W.ui||W.col))||"#ffffff"; }
 var WSTAGE=[-1, 0,1,2,3,4,5,6,7, 9,10,11,12];
 function weaponOwned(i){
   if(i===0) return true;
+  if(senseiOn() && !(WEAPONS[i]&&WEAPONS[i].hamy)) return WSTAGE[i]>=0;   /* 大先生は ボスの武器を ぜんぶ（39_sensei.js） */
   var W=WEAPONS[i];
   if(W && W.hamy) return (W.hamy==="coil") || bossesDown()>=HAMY_JET_BOSSES;   /* ハミィの道具：コイルは最初から・ジェットはボス4体（2026-12-08） */
   return !!cleared[WSTAGE[i]];
@@ -10570,6 +10579,7 @@ function wr_hane(p){
     if(!overlap(p,{x:o.x+o.vx,y:o.y+o.vy,w:o.w,h:o.h})) continue;
     ebullets.splice(i,1);
     if(p.hp<=o.dmg){ hurtPlayer(o.dmg,false,o.x+o.w/2); continue; }   /* たおれる ときは ふつうの 当たり（やられの 絵と 音） */
+    if(senseiOn()){ ssGlint(p); continue; }    /* 大先生は へらない（39_sensei.js） */
     p.hp-=o.dmg; p.inv=WR_HANEINV; dmSfx("hurt"); shake=Math.max(shake,3);
     part(p.x+p.w/2,p.y+p.h/2,"#fff6c0",6,1.6);
   }
@@ -16400,6 +16410,62 @@ function mzOpen(x){
   SFX.gate(); shake=Math.max(shake,8);
 }
 
+/* ===== 39_sensei.js ===== */
+/* ============================ 大先生（全クリアで使える主人公）の強さ（2026-12-13） ============================
+   院長「おおせんせいは、チートな強さにして、ゼロの時と同じように」。
+   ゼロ（_work/2026-12-08_デンタルマンゼロ/game/src/59_oo.js・02_zero.js）の おおせんせいと 同じ数字・同じ作り：
+     ・走り ×1.6（SS_RUN）・ジャンプの 高さ ×1.5（SS_JUMPV）・空中で もう1回 ジャンプ（ssAirJump）・ダッシュ 6.5（しんちゃま 5.0）
+     ・弾は 2倍の 強さ、ふつうの弾は 1.5倍の 速さ（28_weapons.js pshot）
+     ・武器と 装備を ぜんぶ 持つ（28_weapons.js weaponOwned・53_gear.js hasGear）
+     ・敵・弾・ボスの 体当たり・トゲ・電気・炎では 体力が へらない（光って はじく＝ssGlint）
+     ・穴と 溶岩には 落ちる → 手前の 床へ 戻る（体力は へらない＝ssReturn）
+     ・ペーストを ふんでも 遅くならない。金色の 光を まとう（ssDrawAura）
+   選ぶ所は 50_main.js skinButton（PLAYER_SKIN＝39_shin.js）。 */
+var SS_RUN=3.6;          /* 走り 2.25×1.6 */
+var SS_JUMPV=-10.66;     /* ジャンプの 初速。高さ ∝ 初速の2乗 なので 8.7×√1.5＝10.66 で 高さ 約1.5倍 */
+var SS_AIRV=-9.6;        /* 空中の もう1回の ジャンプ */
+var SS_SLIDE=6.5;        /* ダッシュの 速さ（しんちゃま 5.0） */
+var ssClinkT=-99;        /* はじく 音を 鳴らした コマ（鳴らしすぎない） */
+function senseiOn(){ return PLAYER_SKIN==="sensei"; }
+
+/* 空中で もう1回 ジャンプ（25_game.js update。上空ダッシュより 先に 出る） */
+function ssAirJump(p){
+  p.vy=SS_AIRV; p.ssAir=true; p.jumpCut=9; p.buf=0; p.grounded=false; p.coyote=0;
+  SFX.jump();
+  part(p.x+p.w/2,p.y+p.h,"#ffe08a",8,2.0);
+  part(p.x+p.w/2,p.y+p.h,"#ffffff",4,1.2);
+}
+/* 敵・弾・トゲを はじいた（体力は へらない）。白く 光って 金の 粉 */
+function ssGlint(p){
+  var first=!(p.ssGl>0);
+  p.ssGl=12;
+  if(first || frame%5===0) part(p.x+p.w/2,p.y+p.h/2,"#ffe08a",5,2.2);
+  if(frame-ssClinkT>18){ ssClinkT=frame; if(SFX.clink) SFX.clink(); }
+}
+/* 穴・溶岩：手前の 床（p.cpx／p.cpy＝25_game.js が 地面で 覚える）へ 戻す。体力は へらない */
+function ssReturn(p){
+  if(p.dead>0) return;
+  if(typeof wLeave==="function") wLeave(p);
+  p.x=p.cpx; p.y=p.cpy; p.vx=0; p.vy=0; p.climb=false; p.udash=0;
+  if(p.slide>0||p.crawl){ p.slide=0; p.crawl=false; p.h=PH_STAND; }
+  part(p.x+6,p.y+10,"#bffff4",10,2);
+  p.inv=Math.max(p.inv,96);
+}
+/* 金色の 光（無敵の しるし）。39_shin.js drawPlayerSprite の 中で 描く */
+function ssDrawAura(p){
+  var k=0.5+0.5*Math.sin(frame*0.18), cx=6, cy=p.h*0.52, r=20+k*4;
+  ctx.save();
+  var g=ctx.createRadialGradient(cx,cy,2,cx,cy,r);
+  g.addColorStop(0,"rgba(255,236,140,0.55)"); g.addColorStop(0.6,"rgba(255,206,80,0.22)"); g.addColorStop(1,"rgba(255,190,40,0)");
+  ctx.fillStyle=g; ctx.fillRect(cx-r,cy-r,r*2,r*2);
+  for(var i=0;i<3;i++){
+    var a=frame*0.11+i*2.094, sx=cx+Math.cos(a)*13, sy=cy+Math.sin(a*1.3)*15;
+    ctx.globalAlpha=0.55+0.45*Math.sin(frame*0.3+i*1.7);
+    ctx.fillStyle="#fff6c0"; ctx.fillRect(sx-0.5,sy-2,1,4); ctx.fillRect(sx-2,sy-0.5,4,1);
+  }
+  ctx.restore();
+}
+
 /* ===== 39_shin.js ===== */
 /* ============================ 主人公「しんちゃまくん」の描画 ============================
    絵そのものは gen_shin.py が **1マスずつ手で置いて** 書き出す 39_shin_data.js
@@ -16614,10 +16680,14 @@ function drawPlayerSprite(){
     }
     var wid=shinWid();
     var im=shinImage(nm,wid)||shinImage("stand",wid);
+    if(senseiOn()) ssDrawAura(p);                  /* 大先生：金色の 光（無敵の しるし。39_sensei.js） */
     /* 撃った瞬間だけ体を1px後ろへ（反動。院長指示 2026-09-14「モーションをはっきり」） */
     var rc=(p.recoil>0)?-1:0;
     ctx.save(); ctx.translate(rc,0);
     drawShinImage(im, p.h, bobI);
+    if(senseiOn() && p.ssGl>0){                     /* はじいた 瞬間は 白く 光る */
+      var wh0=shinWhite(nm); if(wh0){ ctx.globalAlpha=Math.min(1,p.ssGl/8); drawShinImage(wh0,p.h,bobI); ctx.globalAlpha=1; }
+    }
     ctx.restore();
     /* 銃口の光：歯ブラシの先で白くはじける */
     if(p.muzzle>0 && p.shootAnim>0){
@@ -22424,7 +22494,7 @@ function drawRushRoom(){
    ・装備の表（GEAR）・持っているか（gearOwn）・アイコンの絵など「値を持つ変数」は src/24_gear_data.js（起動の順番のため）。 */
 
 
-function hasGear(i){ return !!(gearOwn && gearOwn[i]); }
+function hasGear(i){ if(i<0) return false; if(senseiOn()) return true; return !!(gearOwn && gearOwn[i]); }   /* 大先生は 装備を ぜんぶ（39_sensei.js） */
 function gearCount(){ var n=0; for(var i=0;i<GEAR_N;i++) if(gearOwn[i]) n++; return n; }
 /* 上空ダッシュの回数（エアフロス・ブーツで3。無いと0） */
 function gearUdashMax(){ return hasGear(G_BOOTS)?UDASH_MAX:0; }

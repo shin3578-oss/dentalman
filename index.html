@@ -2126,6 +2126,27 @@ var SFX={
   gate:function(){beep(120,0.5,"square",0.24,60);},
   boom:function(){noise(0.3,0.34,300); beep(90,0.3,"sawtooth",0.2,40);},
   dash:function(){noise(0.18,0.14,600);},
+  /* スライディング音（2026-12-14 院長「スライディングのときの音をつけて」）。
+     前は上空ダッシュと同じ dash（0.18秒・音量0.14の小さなノイズ）で、曲に埋もれて聞こえなかった。
+     高い所から低い所へ流れる「シューッ」（帯域を絞ったノイズ）＋踏み出しの低い「ザッ」を重ねた */
+  slide:function(){
+    if(!AC||muted) return;
+    var t=AC.currentTime, dur=0.26;
+    var n=Math.max(1,Math.floor(AC.sampleRate*dur));
+    var b=AC.createBuffer(1,n,AC.sampleRate), d=b.getChannelData(0);
+    for(var i=0;i<n;i++) d[i]=(Math.random()*2-1);
+    var s=AC.createBufferSource(); s.buffer=b;
+    var f=AC.createBiquadFilter(); f.type="bandpass"; f.Q.value=1.4;
+    f.frequency.setValueAtTime(3600,t);
+    f.frequency.exponentialRampToValueAtTime(700,t+dur);
+    var g=AC.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.exponentialRampToValueAtTime(0.42,t+0.015);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+    s.connect(f); f.connect(g); g.connect(sfxGain);
+    s.start(t); s.stop(t+dur+0.02);
+    voice(240,0.09,"square",0.14,110,t,sfxGain);
+  },
   crumble:function(){noise(0.22,0.18,380); beep(140,0.12,"square",0.12,60);},   /* 足場が崩れる（2026-09-07） */
   laser:function(){beep(1200,0.3,"sawtooth",0.16,180);},
   /* ボスの新しい技の音（2026-09-22） */
@@ -4618,7 +4639,7 @@ function startCrawl(p){
 }
 function startSlide(p){
   p.slide=28; p.h=PH_SLIDE; p.y+=(PH_STAND-PH_SLIDE);
-  SFX.dash();
+  SFX.slide();
   part(p.x+(p.face>0?0:p.w),p.y+10,"#bffff4",5,1.6);
 }
 /* ============================ 上空ダッシュ ============================
@@ -4734,7 +4755,7 @@ function update(){
     if(slideEdge && gearSlideOK() && onFl && p.slideCool<=0){
       /* 伏せたままAでスライディング（高さは伏せと同じなので、そのまま速く進む） */
       if(cx!==0) p.face=cx;
-      p.crawl=false; p.slide=28; p.slideCool=6; SFX.dash();
+      p.crawl=false; p.slide=28; p.slideCool=6; SFX.slide();
       part(p.x+(p.face>0?0:p.w),p.y+p.h-2,"#bffff4",5,1.6);
     } else if(jumpEdge && onFl && headClear(p)){
       endSlide(p); p.vy=JUMPV; p.grounded=false; p.buf=0; p.coyote=0; p.jumpCut=9; SFX.jump();

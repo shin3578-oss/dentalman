@@ -1394,7 +1394,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-13 21:45";
+var BUILD_AT="2026-12-24 18:04";
 
 /* ===== 02_zero.js ===== */
 /* ============================ デンタルマンゼロ（入門版）の決まりごと（2026-12-08） ============================
@@ -1914,6 +1914,7 @@ function setMuted(v){
 function voice(freq,dur,type,vol,slideTo,when,dest){
   if(!AC||muted) return;
   var t0=when||AC.currentTime;
+  if(!dest && typeof FUN!=="undefined" && FUN && FUN.dt!==1){ freq*=FUN.dt; if(slideTo) slideTo*=FUN.dt; }   /* 撃つ音・当たる音の揺らし（24_fun.js） */
   var o=AC.createOscillator(), g=AC.createGain();
   o.type=type||"square";
   o.frequency.setValueAtTime(freq,t0);
@@ -4274,6 +4275,1236 @@ T_SELECT = ZSSEL;
 T_OP = ZSOP;
 T_TITLE = ZSTTL;
 
+/* ===== 24_fun.js ===== */
+/* ============================ おもしろ化（2026-12-24 院長「もっとおもしろく・子ども中心・おすすめで全部」） ============================
+   設計＝_work/2026-12-24_デンタルマンおもしろ化/設計書.md。本編とゼロに同じ物を置く（ちがう所は FUN_ZERO で分ける）。
+   基本のコードからは「口」だけ呼ぶ：funStepSkip（50_main.js stepOnce）・funOnKill（25_game.js 弾／53_gear.js キック）・
+   funOnBossHit（30_bosses.js）・funTick（25_game.js update の最後）・funDrawWorld（40_draw.js drawParts の後）・
+   funDrawHud（40_draw.js drawHud の最後）・funPlayerScale（39_shin.js）・funCornerNudge（25_game.js moveY）・funStageStart（reset）。
+   記録はその回だけ（端末に残さない＝2026-09-13 の決まり）。 */
+var FUN_ZERO=(typeof ZERO_CASTLE!=="undefined");
+var FUN={hs:0, hsCool:0, dt:1, combo:0, lastKill:-999, pops:[], pvy:0, comboShow:0, brushShow:0};
+
+/* ---------- A1 ヒットストップ（当たった瞬間に一瞬止める） ----------
+   子ども向けは止めすぎない（0.1秒を超えると「固まった」と思われる＝研究ノート b142c313）。雑魚3・ボス2・溜め弾4コマ。
+   止めるのは stepOnce の中だけ＝テスト（update を直接呼ぶ）の時間は変わらない。止めている間の taps は消さずに次へ残す */
+function funHitStop(n){ if(n>FUN.hs) FUN.hs=n; }
+function funStepSkip(){
+  if(FUN.hs>0){ FUN.hs--; return true; }
+  return false;
+}
+
+/* ---------- A3 はじけと数字・れんぞく ---------- */
+var FUN_COMBO_GAP=90, FUN_COMBO_MAX=5;
+function funPop(x,y,txt,col,big){
+  if(FUN.pops.length>24) FUN.pops.shift();
+  FUN.pops.push({x:x,y:y,txt:txt,col:col||"#ffffff",t:0,big:!!big});
+}
+function funOnKill(e){
+  var cx=e.x+(e.w||14)/2, cy=e.y+(e.h||14)/2;
+  if(frame-FUN.lastKill<=FUN_COMBO_GAP) FUN.combo++; else FUN.combo=1;
+  FUN.lastKill=frame;
+  var m=Math.min(FUN.combo,FUN_COMBO_MAX);
+  score+=120*(m-1);                              /* もとの +120 に れんぞくの分を足す */
+  funPop(cx,cy-6,"+"+(120*m), m>1?"#ffe066":"#ffffff");
+  if(FUN.combo>=2) FUN.comboShow=70;            /* 「れんぞく」は画面の上に1つだけ出す（空中に出すと重なって読めない。写真で確認 2026-12-24） */
+  /* はじけ：白い泡の輪（歯みがきの泡） */
+  for(var k=0;k<10;k++){
+    var a=k/10*Math.PI*2;
+    parts.push({x:cx,y:cy,vx:Math.cos(a)*2.2,vy:Math.sin(a)*2.2-0.3,life:16+Math.random()*8,col:(k%2)?"#ffffff":"#bff4ff",sz:2});
+  }
+  /* れんぞくで音が上がる（ド→レ→ミ→ソ→ド） */
+  if(FUN.combo>=2 && typeof voice==="function" && typeof AC!=="undefined" && AC){
+    var f=[0,0,587,659,784,1047][m]||1047;
+    voice(f,0.12,"triangle",0.18,f*1.5);
+  }
+  funHitStop(3);
+}
+function funOnBossHit(dmg){
+  if(FUN.hsCool>0) return;                       /* 連打で毎回止めると重く感じるので 8コマに1回まで */
+  funHitStop(dmg>=4?4:2); FUN.hsCool=8;
+}
+
+/* ---------- A2 伸び縮み＋土ぼこり ---------- */
+function funPlayerScale(p){
+  var t=p.sqT||0;
+  if(t<=0) return null;
+  var k=t/(p.sqN||8);
+  return [1+((p.sqx||1)-1)*k, 1+((p.sqy||1)-1)*k];
+}
+function funSquash(p,sx,sy,n){ p.sqx=sx; p.sqy=sy; p.sqT=n; p.sqN=n; }
+function funDust(x,y){
+  for(var s=-1;s<=1;s+=2) for(var k=0;k<4;k++)
+    parts.push({x:x+s*(2+k*2),y:y-1,vx:s*(0.6+Math.random()*1.2),vy:-Math.random()*0.7,life:14+Math.random()*10,col:(k%2)?"#ffffff":"#dfe7ec",sz:1+(k%2)});
+}
+
+/* ---------- 毎コマ（update の最後） ---------- */
+function funTick(p){
+  funBrushTick(p);                               /* かくし歯ブラシ（24_fun_brush.js） */
+  funWonderTick(p); funCoinTick(p);              /* ふしぎスイッチ・歯のかけら */
+  funAssistTick();                               /* おたすけ2P（24_fun_assist.js） */
+  funVsTick(p);                                  /* こうたい たいせん（24_fun_vs.js） */
+  funExtraTick(p);                               /* ボスがおこる・ゴースト（24_fun_extra.js） */
+  if(FUN.hsCool>0) FUN.hsCool--;
+  if(FUN.comboShow>0) FUN.comboShow--;
+  for(var i=FUN.pops.length-1;i>=0;i--){ var q=FUN.pops[i]; q.t++; q.y-=(q.t<10?0.9:0.35); if(q.t>46) FUN.pops.splice(i,1); }
+  if(p && p.dead===0){
+    /* 跳んだ瞬間（上空ダッシュ・のけぞり・水かきは数えない）／着地の瞬間を、速さの変わり目で見る（跳ぶ所が何か所もあるので口を増やさない） */
+    if(p.vy<=-4 && FUN.pvy>=-0.5 && !(p.udash>0) && !p.inW && !p.climb) funSquash(p,0.8,1.22,8);
+    else if(p.vy===0 && FUN.pvy>3.5 && !p.climb){ funSquash(p,1.26,0.76,9); funDust(p.x+p.w/2,p.y+p.h); }
+    if(p.sqT>0) p.sqT--;
+    FUN.pvy=p.vy;
+  }
+}
+function funStageStart(){
+  FUN.hs=0; FUN.hsCool=0; FUN.combo=0; FUN.lastKill=-999; FUN.pops=[]; FUN.pvy=0; FUN.comboShow=0;
+}
+
+/* ---------- A4 角の補正（頭が天井の角に4pxまでかかっただけなら横へずらして通す・主人公だけ） ---------- */
+var FUN_CORNER=4;
+function funCornerNudge(e,ny,s){
+  for(var d=1;d<=FUN_CORNER;d++){
+    for(var sg=-1;sg<=1;sg+=2){
+      if((e.vx>0.3 && sg<0) || (e.vx<-0.3 && sg>0)) continue;   /* 進んでいる向きと逆へはずらさない（13面の道が変わったため・2026-12-24） */
+      var nx=e.x+sg*d, ok=true;
+      for(var x=nx+1;x<nx+e.w-1;x+=3){ if(s(x,ny)){ ok=false; break; } }
+      if(ok && s(nx+e.w-2,ny)) ok=false;
+      /* ずらした先の体の中（横の壁）も空いていること */
+      if(ok){ for(var y=ny+2;y<ny+e.h-2;y+=5){ if(solidPx(nx+1,y)||solidPx(nx+e.w-2,y)){ ok=false; break; } } }
+      if(ok){ e.x=nx; e.y=ny; e.grounded=false; return true; }
+    }
+  }
+  return false;
+}
+
+/* ---------- 描く ---------- */
+function funText(txt,x,y,col,size){
+  ctx.font="bold "+size+"px system-ui, sans-serif"; ctx.textAlign="center";
+  if(ctx.strokeText){ ctx.lineWidth=3; ctx.strokeStyle="rgba(10,20,34,.9)"; ctx.strokeText(txt,x,y); }
+  ctx.fillStyle=col; ctx.fillText(txt,x,y);
+}
+function funDrawWorld(){
+  funDrawCoins(); funDrawWonderSeed();           /* 歯のかけら・ふしぎのたね */
+  funDrawAssist();                               /* おたすけ2Pの光の輪 */
+  funDrawExtraWorld();                           /* ゴースト・ボスのおこりマーク（24_fun_extra.js） */
+  funDrawBrushes();                              /* かくし歯ブラシ（24_fun_brush.js） */
+  if(state!=="play" && state!=="pause") return;   /* 勝利画面などの下敷きでは 浮く字を出さない（勝利画面は文字なし＝院長指示 2026-09-21） */
+  for(var i=0;i<FUN.pops.length;i++){
+    var q=FUN.pops[i];
+    ctx.globalAlpha=q.t>34?Math.max(0,(46-q.t)/12):1;
+    var sz=q.big?9:8; if(q.t<5) sz+= (5-q.t)*0.8;   /* 出た瞬間だけ大きく */
+    funText(q.txt,Math.round(q.x),Math.round(q.y),q.col,Math.round(sz));
+  }
+  ctx.globalAlpha=1;
+}
+function funDrawHud(){
+  if(state!=="play" && state!=="pause") return;   /* 勝利画面などの下敷きでは 字の出る印を出さない（院長指示 2026-09-21「文字いらない」） */
+  funDrawBrushHud();                             /* 歯ブラシの3つの枠（24_fun_brush.js） */
+  funDrawWonderHud();                            /* ふしぎタイムの題名・のこり時間 */
+  funDrawVsHud();                                /* こうたい たいせんの動物と のこり秒 */
+  if(FUN.comboShow>0 && FUN.combo>=2){
+    ctx.globalAlpha=Math.min(1,FUN.comboShow/15);
+    funText("れんぞく ×"+Math.min(FUN.combo,FUN_COMBO_MAX),W/2,30,"#ffe066",14);
+    ctx.globalAlpha=1;
+  }
+}
+/* 撃つ音・当たる音は高さを毎回少し揺らす（同じ音のくり返しで耳が飽きない・±5%）。20_audio.js voice が FUN.dt を掛ける */
+(function(){
+  if(typeof SFX==="undefined") return;
+  ["shoot","hit"].forEach(function(k){
+    var f=SFX[k]; if(typeof f!=="function") return;
+    SFX[k]=function(){ FUN.dt=1+(Math.random()*2-1)*0.05; try{ f.apply(this,arguments); } finally { FUN.dt=1; } };
+  });
+})();
+
+/* ===== 24_fun_assist.js ===== */
+/* ============================ D1 おたすけ2P（おもしろ化 2026-12-24） ============================
+   子どもが遊んでいる横で、おとなが画面をタッチ（PCはクリック）して手伝う（マリオギャラクシーの「アシストプレイ」の考え方）。
+   ・上の帯の「2P」ボタンで入り切り（はじめは切。切のときは今までと何も変わらない）
+   ・入れている間に画面をタッチすると：敵＝はじけて倒れる／敵の弾＝消える／ボス＝1ダメージ（60コマに1回まで）／
+     何もない所＝近くの歯のかけらを拾う。タッチした所に光の輪
+   ・おとなには体が無いので やられない。罰は無い（子ども向けの研究：手伝いに罰をつけない）
+   ・遊んでいる最中（state==="play"）だけ。パッドのボタンの上を押した指は ボタンが受ける（画面には届かない） */
+var FUN_AS={on:false, cd:0, bcd:0, rings:[]};
+function funAssistToggle(){
+  FUN_AS.on=!FUN_AS.on;
+  var b=document.getElementById("btn-assist");
+  if(b){ b.className=FUN_AS.on?"on":""; b.setAttribute("aria-pressed",FUN_AS.on?"true":"false"); }
+  if(typeof voice==="function" && typeof AC!=="undefined" && AC) voice(FUN_AS.on?880:440,0.08,"triangle",0.14,FUN_AS.on?1320:330);
+  if(window.DMtrack) DMtrack("assist",{on:FUN_AS.on?1:0});
+}
+/* 画面の座標 → 世界の座標（40_draw.js：世界は VW×VH を ZOOM 倍で W×H に写す） */
+function funAssistWorld(clientX,clientY){
+  var c=document.getElementById("cv"); if(!c || !c.getBoundingClientRect) return null;
+  var r=c.getBoundingClientRect(); if(!r.width || !r.height) return null;
+  var sx=(clientX-r.left)*W/r.width, sy=(clientY-r.top)*H/r.height;
+  if(sx<0 || sy<0 || sx>W || sy>H) return null;
+  return {x:cam.x+sx*VW/W, y:cam.y+sy*VH/H};
+}
+/* タッチした（世界の座標 wx,wy） */
+function funAssistAt(wx,wy){
+  if(!FUN_AS.on || state!=="play" || !player || FUN_AS.cd>0) return false;
+  FUN_AS.cd=8;
+  FUN_AS.rings.push({x:wx,y:wy,t:0});
+  var R=16, i, did=false;
+  /* 敵 */
+  for(i=enemies.length-1;i>=0;i--){
+    var e=enemies[i], ex=e.x+(e.w||14)/2, ey=e.y+(e.h||14)/2;
+    if(Math.abs(ex-wx)<R+(e.w||14)/2 && Math.abs(ey-wy)<R+(e.h||14)/2){
+      part(ex,ey,"#bff4ff",12,2.4);
+      if(SFX.kill) SFX.kill();
+      score+=120; funOnKill(e);
+      if(typeof dropItem==="function") dropItem(ex,ey);
+      if(e.sp){ e.sp.dead=true; e.sp.inst=null; }
+      enemies.splice(i,1); did=true; break;
+    }
+  }
+  /* 敵の弾 */
+  if(!did) for(i=ebullets.length-1;i>=0;i--){
+    var b=ebullets[i];
+    if(Math.abs(b.x-wx)<R && Math.abs(b.y-wy)<R){ part(b.x,b.y,"#ffffff",6,1.6); ebullets.splice(i,1); did=true; }
+  }
+  /* ボス：1ダメージ（60コマに1回まで） */
+  if(!did && boss && boss.dead===0 && FUN_AS.bcd<=0 && wx>boss.x-6 && wx<boss.x+boss.w+6 && wy>boss.y-6 && wy<boss.y+boss.h+6){
+    boss.hp-=1; boss.hurt=10; FUN_AS.bcd=60;
+    part(wx,wy,"#ffe066",8,2);
+    if(SFX.bossHit) SFX.bossHit();
+    funHitStop(2);
+    did=true;
+  }
+  /* 何もない所：近くの歯のかけらを拾う（体が無いので funCoinTick の代わりに ここで取る） */
+  if(!did && typeof FUN_C!=="undefined"){
+    for(i=0;i<FUN_C.list.length;i++){
+      var q=FUN_C.list[i];
+      if(q.got) continue;
+      if(Math.abs(q.x+4-wx)<R+6 && Math.abs(q.y+4-wy)<R+6){
+        /* 主人公が ふれたのと同じ扱いにする：一瞬だけ重ねて funCoinTick に取らせる */
+        var p=player, ox=p.x, oy=p.y;
+        p.x=q.x-2; p.y=q.y+q.h-p.h+4; funCoinTick(p); p.x=ox; p.y=oy;
+        did=true;
+      }
+    }
+  }
+  if(!did && typeof voice==="function" && typeof AC!=="undefined" && AC) voice(1568,0.04,"sine",0.06,1760);
+  return did;
+}
+function funAssistTick(){
+  if(FUN_AS.cd>0) FUN_AS.cd--;
+  if(FUN_AS.bcd>0) FUN_AS.bcd--;
+  for(var i=FUN_AS.rings.length-1;i>=0;i--){ if(++FUN_AS.rings[i].t>18) FUN_AS.rings.splice(i,1); }
+}
+function funDrawAssist(){
+  for(var i=0;i<FUN_AS.rings.length;i++){
+    var g=FUN_AS.rings[i], r=4+g.t*1.2;
+    ctx.globalAlpha=Math.max(0,1-g.t/18);
+    ctx.strokeStyle="#bff4ff"; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.arc(g.x,g.y,r,0,Math.PI*2); ctx.stroke();
+    ctx.globalAlpha=1;
+  }
+}
+/* 上の帯にボタンを足す・画面のタッチを受ける（読み込んだときに1回） */
+(function(){
+  if(typeof document==="undefined" || !document.getElementById) return;
+  var bar=document.getElementById("bar-r"), pz=document.getElementById("btn-pause");
+  if(!bar || !document.createElement) return;
+  var st=document.createElement("style");
+  st.textContent="#btn-assist{font:bold 11px system-ui,sans-serif;height:26px;padding:0 7px;background:var(--panel);border:1px solid #235c78;"+
+    "border-radius:6px;color:var(--steel);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}"+
+    "#btn-assist.on{color:#04121e;background:#bff4ff;border-color:#bff4ff;}";
+  if(document.head && document.head.appendChild) document.head.appendChild(st);
+  var b=document.createElement("button");
+  b.id="btn-assist"; b.type="button"; b.textContent="2P";
+  b.title="おたすけ2P：おとなが がめんを タッチして てつだう";
+  if(b.setAttribute){ b.setAttribute("aria-label","おたすけ2P（おとなが がめんを タッチして てつだう）"); b.setAttribute("aria-pressed","false"); }
+  if(b.addEventListener) b.addEventListener("click",function(){ audioInit(); funAssistToggle(); });
+  if(pz && bar.insertBefore) bar.insertBefore(b,pz); else if(bar.appendChild) bar.appendChild(b);
+  var c=document.getElementById("cv");
+  if(c && c.addEventListener) c.addEventListener("pointerdown",function(e){
+    if(!FUN_AS.on || state!=="play") return;
+    var w=funAssistWorld(e.clientX,e.clientY);
+    if(w) funAssistAt(w.x,w.y);
+  });
+})();
+
+/* ===== 24_fun_brush.js ===== */
+/* ============================ B1 かくし歯ブラシ・B2 メダル（おもしろ化 2026-12-24） ============================
+   ・各面に金の歯ブラシ3本（置き場所＝24_fun_brushdata.js の FUN_BRUSH。test/brush_place.js が
+     本物の物理の総当たり〈装備なし〉で「立てて・ゴールへ戻れて・道から外れた／高い／トゲの近く」を選んだもの）
+   ・取らなくてもクリアできる。取ると +1000・金の粒・キラリン。やられても取った分は消えない（その回のあいだ）
+   ・クリアでメダル。銅＝クリア／銀＝歯ブラシ2本以上 か 1回もやられない／金＝3本 かつ 1回もやられない（子ども向け：必ず銅はもらえる）
+   ・クリア画面は文字なし（院長指示 2026-09-21「文字いらない」）＝メダルと歯ブラシの絵だけ
+   ・面えらびのマスに 3本の歯ブラシの印（取った分は金）とメダルの色
+   ・記録はゲームを開いている間だけ（FUN_REC）。端末にもあいことばにも残さない（2026-09-13 の決まり）
+   口：funRunStart（50_main.js startGame）・funOnDeath（25_game.js killPlayer）・funStageEnd（50_main.js onBossDown／25_game.js 再訪の抜け）・
+       funCellMark（50_main.js makeCell）・funDrawEnd（46_win.js drawWin／drawWarp）。毎コマ・描く は 24_fun.js から呼ぶ */
+var FUN_REC={};          /* 面の添字 → {b:[0,0,0], m:0（1銅 2銀 3金）} */
+var FUN_RUN=null;        /* いま遊んでいる面：{si,t,deaths,got:[..],list:[{x,y,w,h,got,old,t}]} */
+var FUN_END=null;        /* クリアの見せ方：{m,got,n,best,t} */
+var FUN_BRUSH_W=12, FUN_BRUSH_H=14;
+
+function funBrushData(){
+  if(typeof FUN_BRUSH==="undefined" || !LV) return null;
+  if(typeof rushMode!=="undefined" && rushMode) return null;          /* ボスラッシュは置かない */
+  if(typeof castleMode!=="undefined" && castleMode) return null;      /* 大魔王の城の中も置かない */
+  if(LV.castle) return null;
+  return FUN_BRUSH[stageIdx]||null;
+}
+/* 面に入ったとき（startGame。やられてのやり直し＝reset では呼ばない） */
+function funRunStart(){
+  FUN_END=null;
+  funWonderStart(); funCoinStart();             /* ふしぎのたね・歯のかけら（24_fun_wonder.js・24_fun_coin.js） */
+  funVsStart();                                 /* こうたい たいせんの60秒（24_fun_vs.js） */
+  var d=funBrushData(), rec=FUN_REC[stageIdx];
+  FUN_RUN={si:stageIdx, t:0, deaths:0, got:[0,0,0], list:[]};
+  if(!d) return;
+  for(var k=0;k<d.length;k++){
+    FUN_RUN.list.push({x:d[k][0]-FUN_BRUSH_W/2, y:d[k][1]-FUN_BRUSH_H-2, w:FUN_BRUSH_W, h:FUN_BRUSH_H,
+                       got:false, old:!!(rec && rec.b[k]), t:k*23});
+  }
+}
+function funOnDeath(){
+  if(FUN_RUN) FUN_RUN.deaths++;
+  if(typeof FUN_W!=="undefined" && FUN_W.on>0) funWonderEnd();   /* やられたら ふしぎタイムは おしまい（やられている間は funTick が呼ばれないので ここで止める） */
+}
+
+/* 毎コマ（24_fun.js funTick から） */
+var FUN_CHIME=[1047,1319,1568,2093];
+function funBrushTick(p){
+  if(!FUN_RUN || FUN_RUN.si!==stageIdx) return;
+  FUN_RUN.t++;
+  if(FUN.brushShow>0) FUN.brushShow--;
+  for(var k=0;k<FUN_RUN.list.length;k++){
+    var q=FUN_RUN.list[k];
+    q.t++;
+    if(q.got || !p || p.dead>0 || !overlap(p,q)) continue;
+    q.got=true; FUN_RUN.got[k]=1;
+    score+=1000;
+    var cx=q.x+q.w/2, cy=q.y+q.h/2;
+    for(var i=0;i<16;i++){
+      var a=i/16*Math.PI*2;
+      parts.push({x:cx,y:cy,vx:Math.cos(a)*2.6,vy:Math.sin(a)*2.6-0.4,life:20+Math.random()*10,col:(i%2)?"#ffd447":"#fff3b0",sz:2});
+    }
+    funPop(cx,cy-10,"+1000","#ffd447",true);
+    FUN.brushShow=150;
+    if(typeof voice==="function" && typeof AC!=="undefined" && AC){
+      for(var j=0;j<FUN_CHIME.length;j++) voice(FUN_CHIME[j],0.14,"triangle",0.16,0,AC.currentTime+j*0.07);
+    }
+    if(window.DMtrack) DMtrack("brush_get",{stage_no:stageIdx+1, n:FUN_RUN.got[0]+FUN_RUN.got[1]+FUN_RUN.got[2]});
+  }
+}
+
+/* メダルを決める（子ども向け：必ず銅以上） */
+function funMedal(n,deaths){
+  if(n>=3 && deaths===0) return 3;
+  if(n>=2 || deaths===0) return 2;
+  return 1;
+}
+/* 面をクリアした（ボスを倒した／倒した面の再訪で上へ抜ける） */
+function funStageEnd(){
+  if(!FUN_RUN || FUN_RUN.si!==stageIdx || !FUN_RUN.list.length) return null;
+  var g=FUN_RUN.got, n=g[0]+g[1]+g[2];
+  var m=funMedal(n,FUN_RUN.deaths);
+  var rec=FUN_REC[stageIdx]||{b:[0,0,0],m:0};
+  var best=rec.m;
+  for(var k=0;k<3;k++) rec.b[k]=(rec.b[k]||g[k])?1:0;
+  rec.m=Math.max(rec.m,m);
+  FUN_REC[stageIdx]=rec;
+  FUN_END={m:m, got:g.slice(), n:n, best:best, t:0};
+  FUN_RUN=null;
+  if(window.DMtrack) DMtrack("medal",{stage_no:stageIdx+1, medal:m, brush:n});
+  return FUN_END;
+}
+
+/* ---------------------------------------------------------------- 絵 */
+/* 金の歯ブラシ（14×8）。col＝本体の色・alpha＝薄さ */
+function funBrushPix(x,y,gold,g){
+  g=g||ctx;
+  var b=gold?["#f5c542","#fff3b0","#b8860b"]:["#3a4d5e","#53687a","#26333f"];
+  var f=function(a,bb,c,d,col){ g.fillStyle=col; g.fillRect((x+a)|0,(y+bb)|0,c,d); };
+  f(0,4,9,3,b[0]); f(0,4,9,1,b[1]); f(0,6,9,1,b[2]);       /* 柄 */
+  f(9,3,5,5,b[0]); f(9,3,5,1,b[1]);                         /* 頭 */
+  var w1=gold?"#ffffff":"#6b8193", w2=gold?"#bff4ff":"#58707f";
+  f(9,0,1,3,w1); f(11,0,1,3,w2); f(13,0,1,3,w1);           /* 毛 */
+  f(10,1,1,2,w2); f(12,1,1,2,w1);
+}
+/* 世界の中（funDrawWorld から） */
+function funDrawBrushes(){
+  if(!FUN_RUN || FUN_RUN.si!==stageIdx) return;
+  for(var k=0;k<FUN_RUN.list.length;k++){
+    var q=FUN_RUN.list[k];
+    if(q.got) continue;
+    if(q.x+q.w<cam.x-20 || q.x>cam.x+VW+20 || q.y+q.h<cam.y-20 || q.y>cam.y+VH+20) continue;
+    var bob=Math.round(Math.sin(q.t*0.09)*1.5);
+    ctx.globalAlpha=0.22+0.12*Math.sin(q.t*0.1);
+    ctx.fillStyle="#ffe58a";
+    ctx.beginPath(); ctx.ellipse(q.x+q.w/2,q.y+q.h+1,8,2,0,0,Math.PI*2); ctx.fill();
+    ctx.globalAlpha=q.old?0.5:1;                           /* 前に取った歯ブラシは うすく（また取れる） */
+    funBrushPix(q.x-1,q.y+4+bob,true);
+    var gt=q.t%90;                                          /* ときどき星がまたたく */
+    if(gt<12){
+      ctx.globalAlpha=(q.old?0.5:1)*(1-Math.abs(gt-6)/6);
+      ctx.fillStyle="#ffffff";
+      ctx.fillRect(q.x+q.w-1,q.y+1+bob,1,5); ctx.fillRect(q.x+q.w-3,q.y+3+bob,5,1);
+    }
+    ctx.globalAlpha=1;
+  }
+}
+/* 画面の上（funDrawHud から）：3本の枠。取ると金になる */
+function funDrawBrushHud(){
+  if(!FUN_RUN || FUN_RUN.si!==stageIdx || !FUN_RUN.list.length || state!=="play") return;
+  var x0=40, y0=6;
+  var pulse=FUN.brushShow>0 ? Math.max(0,(FUN.brushShow-120)/30) : 0;
+  for(var k=0;k<FUN_RUN.list.length;k++){
+    var got=FUN_RUN.got[k];
+    ctx.globalAlpha=got?1:0.75;
+    funBrushPix(x0+k*17,y0-(got?pulse*2:0),!!got);
+  }
+  ctx.globalAlpha=1;
+}
+/* メダル（まん中 cx,cy・半径 r・色 m） */
+var FUN_MEDAL_COL={1:["#e09a5b","#f6c79a","#8a5426"],2:["#dfe7ec","#ffffff","#8a99a6"],3:["#ffd447","#fff3b0","#b8860b"]};
+function funDrawMedal(cx,cy,r,m,spin){
+  var c=FUN_MEDAL_COL[m]||FUN_MEDAL_COL[1];
+  /* リボン */
+  ctx.fillStyle="#2fd6c2"; ctx.beginPath(); ctx.moveTo(cx-r*0.9,cy-r*2.1); ctx.lineTo(cx-r*0.15,cy-r*2.1); ctx.lineTo(cx+r*0.25,cy-r*0.6); ctx.lineTo(cx-r*0.45,cy-r*0.6); ctx.closePath(); ctx.fill();
+  ctx.fillStyle="#ff7fbf"; ctx.beginPath(); ctx.moveTo(cx+r*0.9,cy-r*2.1); ctx.lineTo(cx+r*0.15,cy-r*2.1); ctx.lineTo(cx-r*0.25,cy-r*0.6); ctx.lineTo(cx+r*0.45,cy-r*0.6); ctx.closePath(); ctx.fill();
+  var sx=Math.max(0.15,Math.abs(Math.cos(spin||0)));       /* くるっと回る */
+  ctx.save(); ctx.translate(cx,cy); ctx.scale(sx,1);
+  ctx.fillStyle=c[2]; ctx.beginPath(); ctx.arc(0,1,r,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=c[0]; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=c[1]; ctx.beginPath(); ctx.arc(0,0,r*0.72,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle=c[0]; ctx.beginPath(); ctx.arc(0,0,r*0.6,0,Math.PI*2); ctx.fill();
+  /* まん中の歯 */
+  var u=Math.max(1,Math.round(r/8));
+  ctx.fillStyle="#ffffff";
+  ctx.fillRect(-3*u,-3*u,6*u,4*u); ctx.fillRect(-3*u,1*u,2*u,3*u); ctx.fillRect(1*u,1*u,2*u,3*u);
+  ctx.restore();
+}
+/* クリアの画面（drawWin／drawWarp の最後）。quick＝倒した面の再訪（短い） */
+function funDrawEnd(quick){
+  var e=FUN_END; if(!e) return;
+  e.t++;
+  var t=e.t, sp=quick?0.45:1;                               /* quick は早回し */
+  var cx=W/2, cy=50;
+  var tB=Math.round(24*sp), gap=Math.round(14*sp), tM=Math.round(76*sp);
+  /* 歯ブラシ3本：ひとつずつ ポン と出る */
+  for(var k=0;k<3;k++){
+    var tk=t-(tB+k*gap); if(tk<0) continue;
+    var s=tk<6 ? 0.6+tk*0.15 : (tk<10 ? 1.5-(tk-6)*0.12 : 1.02);
+    var bx=cx-46+k*30, by=cy+28;
+    ctx.save(); ctx.translate(bx,by); ctx.scale(2*s,2*s);
+    funBrushPix(-7,-4,!!e.got[k]);
+    ctx.restore();
+    if(e.got[k] && tk===1 && typeof voice==="function" && typeof AC!=="undefined" && AC) voice(FUN_CHIME[k],0.1,"triangle",0.1);
+  }
+  /* メダル：上から落ちてきて弾む・くるっと回る */
+  var tm=t-tM;
+  if(tm>=0){
+    var y=cy;
+    if(tm<14) y=cy-60+60*(tm/14)*(tm/14);
+    else if(tm<22) y=cy-Math.sin((tm-14)/8*Math.PI)*6;
+    var spin=tm<30 ? (30-tm)*0.35 : 0;
+    funDrawMedal(cx,y-6,16,e.m,spin);
+    if(tm===14 && typeof voice==="function" && typeof AC!=="undefined" && AC){
+      voice(e.m===3?1568:(e.m===2?1319:1047),0.25,"triangle",0.14,0);
+      voice(e.m===3?2093:(e.m===2?1568:1319),0.3,"triangle",0.12,0,AC.currentTime+0.09);
+    }
+    /* 記録を更新したら きらきらの輪 */
+    if(e.m>e.best && tm>14 && tm<60){
+      var rr=(tm-14)*1.4;
+      ctx.globalAlpha=Math.max(0,1-(tm-14)/46);
+      for(var i=0;i<10;i++){ var a=i/10*Math.PI*2+tm*0.05; ctx.fillStyle=(i%2)?"#ffffff":"#ffe066"; ctx.fillRect(cx+Math.cos(a)*rr-1,cy-6+Math.sin(a)*rr-1,3,3); }
+      ctx.globalAlpha=1;
+    }
+  }
+}
+/* 面えらびのマス：3本の印とメダルの色（文字なし） */
+function funCellMark(cell,i){
+  if(typeof FUN_BRUSH==="undefined" || !FUN_BRUSH[i]) return;
+  var rec=FUN_REC[i];
+  var c=document.createElement("canvas"); c.width=60; c.height=12;
+  c.className="fbrush";
+  c.style.cssText="position:absolute;left:5px;top:4px;width:50px;height:10px;image-rendering:pixelated;pointer-events:none;filter:none;";   /* 右上は CLEAR の札。倒したマスの灰色（.cell.done canvas）は効かせない */
+  var g=c.getContext && c.getContext("2d");
+  if(g && g.fillRect){
+    for(var k=0;k<3;k++) funBrushPix(k*16,2,!!(rec && rec.b[k]),g);
+    if(rec && rec.m){
+      var mc=FUN_MEDAL_COL[rec.m];
+      g.fillStyle=mc[2]; g.fillRect(50,1,10,10); g.fillStyle=mc[0]; g.fillRect(51,2,8,8); g.fillStyle=mc[1]; g.fillRect(52,3,3,3);
+    }
+  }
+  cell.appendChild(c);
+}
+
+/* ===== 24_fun_brushdata.js ===== */
+/* かくし歯ブラシの置き場所（自動で作る。手で直さない：node test/brush_place.js → python test/gen_brush.py）。
+   面の添字 → [足もとのまん中x, 足もとy]×3（ピクセル）。2026-12-24 */
+var FUN_BRUSH={
+  0:[[1750,320],[3050,96],[4258,160]],
+  1:[[448,321],[2398,704],[4258,1312]],
+  2:[[1521,928],[2585,1024],[3998,624]],
+  3:[[483,560],[1811,448],[3173,448]],
+  4:[[202,320],[3347,289],[5169,352]],
+  5:[[1692,1041],[2902,849],[4944,193]],
+  6:[[1050,321],[2079,320],[3986,320]],
+  7:[[164,368],[2722,128],[4318,320]],
+  8:[[1501,720],[2075,481],[3666,321]],
+  9:[[1167,320],[2507,112],[3665,337]],
+  10:[[2898,192],[6092,193],[7712,192]]
+};
+/* ふしぎのたね（C1）：面の添字 → [足もとのまん中x, 足もとy] */
+var FUN_WONDER={
+  0:[2538,320],
+  1:[2502,704],
+  2:[2201,784],
+  3:[1968,416],
+  4:[2542,320],
+  5:[2652,1121],
+  6:[1721,320],
+  7:[2162,321],
+  8:[1890,481],
+  9:[1568,225],
+  10:[4326,336]
+};
+/* 歯のかけら（C4 フィーバーうら道）：面の添字 → [[足もとのまん中x, 足もとy]…] */
+var FUN_COINS={
+  0:[[4890,321],[4926,320],[4947,321],[4983,320],[5005,320],[2628,320],[2664,320],[2686,320],[2716,320],[2738,320],[1676,321],[1698,320],[8,321],[92,320],[209,320],[321,320],[573,320],[654,320],[796,320],[915,320],[1014,320],[1100,320],[1214,320],[1309,320],[1561,321],[1883,320],[2009,417],[2043,464],[2128,464],[2162,417]],
+  1:[[5787,2048],[5807,2048],[5839,2048],[5861,2048],[5882,2048],[5234,1856],[5256,1856],[5288,1856],[5308,1856],[5339,1856],[112,176],[142,177],[8,129],[247,129],[342,128],[563,321],[653,320],[795,320],[911,369],[993,368],[1064,320],[1183,369],[1261,321],[1438,401],[1557,512],[1647,512],[1759,576],[1903,640],[2046,705],[2250,704]],
+  2:[[2310,784],[2336,784],[2362,784],[2384,784],[2410,784],[4623,544],[4643,544],[4663,544],[4699,544],[4730,544],[2615,1024],[2635,1024],[8,1281],[159,1280],[181,1168],[321,1168],[503,1216],[525,1104],[653,1104],[712,1152],[826,1153],[855,1041],[961,1040],[1035,1088],[1148,1088],[1187,977],[1291,976],[1352,1024],[1420,1088],[1568,1088]],
+  3:[[1358,560],[1385,560],[1412,561],[1453,560],[1482,561],[2026,560],[2053,560],[2076,560],[2110,560],[2143,560],[128,560],[148,560],[8,513],[247,512],[350,512],[578,512],[665,512],[924,512],[1246,513],[1550,512],[1631,512],[1709,448],[1901,512],[2176,273],[2255,272],[2361,336],[2525,273],[2840,336],[2588,400],[2855,464]],
+  4:[[1356,320],[1424,321],[1447,321],[1480,320],[3585,320],[3623,320],[3659,320],[3372,304],[3408,320],[8,321],[247,320],[337,320],[573,320],[654,320],[794,320],[926,320],[1010,320],[1134,320],[1242,320],[1520,177],[1602,176],[1714,176],[1769,208],[1839,272],[1912,320],[2222,320],[2823,320]],
+  5:[[2681,1105],[2702,1088],[2754,1121],[2417,1121],[2449,1121],[2481,1120],[255,1601],[275,1601],[302,1601],[8,1697],[92,1696],[192,1601],[347,1601],[501,1457],[640,1457],[769,1457],[880,1345],[974,1345],[1150,1233],[1215,1313],[1314,1313],[1470,1216],[1552,1121],[1762,1121],[1873,1121],[1954,1121],[2048,1040]],
+  6:[[3912,320],[3941,320],[3966,320],[4022,320],[4047,320],[744,321],[776,321],[807,321],[832,321],[1077,321],[1113,320],[1152,320],[8,321],[173,320],[283,320],[506,320],[618,320],[749,273],[821,225],[891,177],[987,176],[1198,321],[1289,320],[1327,273],[1383,225],[1566,321],[1647,320],[1885,320],[2182,320],[2277,320]],
+  7:[[1674,128],[1703,128],[1732,128],[1755,128],[1778,128],[2311,320],[2336,320],[2367,320],[2410,320],[2441,320],[717,320],[737,320],[8,321],[258,321],[349,320],[533,320],[663,320],[830,320],[868,273],[971,320],[1120,320],[1151,208],[1243,208],[1338,208],[1468,129],[1555,128],[1888,128],[2219,320],[2498,320],[2579,320]],
+  8:[[3904,320],[3934,320],[3966,320],[3999,320],[4030,320],[1400,721],[1426,721],[1471,721],[3710,320],[3758,321],[8,897],[92,896],[263,896],[357,896],[470,896],[618,896],[744,896],[873,785],[961,785],[1124,673],[1262,673],[1375,673],[1550,481],[1745,480],[1938,480],[2177,481],[2271,480],[2370,480]],
+  9:[[1986,113],[2018,112],[2049,112],[2078,112],[2128,112],[3904,336],[3937,337],[3964,337],[3987,336],[4018,337],[3584,337],[3617,337],[24,321],[186,320],[301,321],[429,320],[454,208],[622,320],[814,320],[896,209],[977,209],[1065,209],[1118,257],[1201,273],[1295,320],[1494,224],[1618,225],[1759,225],[1856,113],[1937,113]],
+  10:[[2933,193],[2970,192],[2991,193],[3018,192],[6116,192],[6143,192],[6163,193],[6192,192],[6417,336],[24,336],[154,336],[247,336],[341,336],[556,336],[672,336],[758,336],[938,336],[1060,337],[1176,336],[1256,336],[1352,336],[1442,337],[1521,336],[1606,337],[1795,337],[1868,144],[1990,144]]
+};
+
+/* ===== 24_fun_coin.js ===== */
+/* ============================ C4 フィーバーうら道：歯のかけら（おもしろ化 2026-12-24） ============================
+   道しるべより2マス以上 高い所が つづく列に、キラキラの「歯のかけら」を並べる（置き場所＝24_fun_brushdata.js の FUN_COINS。
+   test/brush_place.js が本物の物理の総当たりで「立てて・ゴールへ戻れる」所から選ぶ）。地形は変えない。
+   ・ひとつ +100。つづけて取ると音が上がる（ソニックのリング・マリオのコインの考え方：上の道へ行きたくなる）
+   ・面のかけらを ぜんぶ取ると +2000 と「ぜんぶ！」
+   ・やられても取った分は消えない（その回のあいだ） */
+var FUN_C={list:[], chain:0, last:-999, all:false, n:0};
+function funCoinStart(){
+  FUN_C.list=[]; FUN_C.chain=0; FUN_C.last=-999; FUN_C.all=false; FUN_C.n=0;
+  if(typeof FUN_COINS==="undefined" || !funBrushData()) return;
+  var d=FUN_COINS[stageIdx]; if(!d) return;
+  for(var i=0;i<d.length;i++) FUN_C.list.push({x:d[i][0]-4, y:d[i][1]-15, w:8, h:9, got:false, t:i*7});
+}
+function funCoinTick(p){
+  var L=FUN_C.list; if(!L.length) return;
+  for(var i=0;i<L.length;i++){
+    var q=L[i];
+    q.t++;
+    if(q.got || !p || p.dead>0 || !overlap(p,q)) continue;
+    q.got=true; FUN_C.n++;
+    if(frame-FUN_C.last<=40) FUN_C.chain=Math.min(FUN_C.chain+1,12); else FUN_C.chain=0;
+    FUN_C.last=frame;
+    score+=100;
+    parts.push({x:q.x+4,y:q.y+4,vx:0,vy:-0.6,life:12,col:"#ffffff",sz:3});
+    for(var k=0;k<5;k++) parts.push({x:q.x+4,y:q.y+4,vx:(Math.random()-0.5)*2,vy:-Math.random()*1.6,life:12,col:(k%2)?"#bff4ff":"#ffffff",sz:1});
+    if(typeof voice==="function" && typeof AC!=="undefined" && AC){
+      var f=988*Math.pow(2,FUN_C.chain/12);           /* 半音ずつ上がる */
+      voice(f,0.06,"square",0.07,0); voice(f*1.5,0.08,"square",0.06,0,AC.currentTime+0.05);
+    }
+    if(!FUN_C.all && FUN_C.n>=L.length){
+      FUN_C.all=true; score+=2000;
+      funPop(q.x+4,q.y-12,"ぜんぶ！ +2000","#bff4ff",true);
+      if(typeof voice==="function" && typeof AC!=="undefined" && AC){ var n=[1319,1568,2093]; for(var j=0;j<3;j++) voice(n[j],0.12,"triangle",0.14,0,AC.currentTime+0.12+j*0.08); }
+    }
+  }
+}
+function funDrawCoins(){
+  var L=FUN_C.list;
+  for(var i=0;i<L.length;i++){
+    var q=L[i];
+    if(q.got) continue;
+    if(q.x+q.w<cam.x-10 || q.x>cam.x+VW+10 || q.y+q.h<cam.y-10 || q.y>cam.y+VH+10) continue;
+    var bob=Math.round(Math.sin(q.t*0.1)*1.2), x=Math.round(q.x), y=Math.round(q.y)+bob;
+    var w=Math.abs(Math.cos(q.t*0.06));               /* くるくる回る */
+    var hw=Math.max(1,Math.round(3*w));
+    ctx.fillStyle="#1d5b7a"; ctx.fillRect(x+3-hw,y,hw*2+2,9);           /* 濃い縁：明るい背景（2面の空など）でも見える */
+    ctx.fillStyle="#7fd8ff"; ctx.fillRect(x+4-hw,y+2,hw*2,5);
+    ctx.fillStyle="#ffffff"; ctx.fillRect(x+4-Math.max(1,hw-1),y+1,Math.max(2,(hw-1)*2),5);
+    ctx.fillRect(x+3,y,2,1); ctx.fillRect(x+3,y+7,2,1);
+    if((q.t%60)<6){ ctx.fillStyle="#ffffff"; ctx.fillRect(x+7,y-1,1,3); ctx.fillRect(x+6,y,3,1); }
+  }
+}
+
+/* ===== 24_fun_extra.js ===== */
+/* ============================ のこりの6つ（おもしろ化 2026-12-24） ============================
+   B3 おだいスタンプカード（4×4）・B4 きせかえ（ぼうし）・C2 きょうの おまけ・C3 ボスが おこる（体力半分）・
+   D3 ゴースト・D4 きろくカード
+   ・記録はどれも ゲームを開いている間だけ（端末にも あいことばにも残さない＝2026-09-13 の決まりのまま）
+   ・ほかの部品（24_fun*.js）の関数を 上からくるんで数える（地のコードの口は増やさない）。
+     くるむのは このファイルを読んだときに1回だけ（関数の宣言は先に決まっているので、くるんだ後は どこから呼んでも くるんだ方が動く）
+   ・画面に出す字は ひらがな・カタカナだけ（デンタルマンゼロと同じ部品にするため） */
+
+/* ---------------------------------------------------------------- 数える（その回のあいだ） */
+var FUN_ST={kill:0, combo:0, jump:0, coin:0, coinAll:0, wonder:0, clear:0, nodeath:0, brush1:0, brush3:0, medal:0};
+var FUN_STAMP=[
+  /* はじめの8つは かんたん（子ども向けの研究：半分以上を すぐ取れるお題にする） */
+  {t:"てきを 10ぴき",       f:function(s){ return s.kill>=10; }},
+  {t:"はぶらしを 1ぽん",     f:function(s){ return s.brush1>=1; }},
+  {t:"かけらを 10こ",       f:function(s){ return s.coin>=10; }},
+  {t:"ふしぎの たね",        f:function(s){ return s.wonder>=1; }},
+  {t:"ジャンプ 50かい",     f:function(s){ return s.jump>=50; }},
+  {t:"れんぞく ×3",        f:function(s){ return s.combo>=3; }},
+  {t:"めんを クリア",       f:function(s){ return s.clear>=1; }},
+  {t:"かけらを 30こ",       f:function(s){ return s.coin>=30; }},
+  /* のこり8つは がんばるお題 */
+  {t:"てきを 50ぴき",       f:function(s){ return s.kill>=50; }},
+  {t:"はぶらし 3ぼん そろえる", f:function(s){ return s.brush3>=1; }},
+  {t:"ぎんメダル",          f:function(s){ return s.medal>=2; }},
+  {t:"かけらを ぜんぶ",      f:function(s){ return s.coinAll>=1; }},
+  {t:"やられずに クリア",    f:function(s){ return s.nodeath>=1; }},
+  {t:"れんぞく ×5",        f:function(s){ return s.combo>=5; }},
+  {t:"きんメダル",          f:function(s){ return s.medal>=3; }},
+  {t:"3つの めんを クリア",  f:function(s){ return s.clear>=3; }}
+];
+var FUN_STAMP_GOT=[];       /* 添字 → true */
+var FUN_HATS=[
+  {nm:"なし"}, {nm:"ぼうし"}, {nm:"リボン"}, {nm:"はちまき"}, {nm:"サンタ"}, {nm:"おうかん"}
+];
+var FUN_HAT={wear:0, open:1};   /* open＝使えるぼうしの数（なしを含む） */
+
+function funLines(){
+  var g=FUN_STAMP_GOT, n=0, r, c;
+  for(r=0;r<4;r++) if(g[r*4]&&g[r*4+1]&&g[r*4+2]&&g[r*4+3]) n++;
+  for(c=0;c<4;c++) if(g[c]&&g[4+c]&&g[8+c]&&g[12+c]) n++;
+  return n;
+}
+function funHatOpen(){
+  var all=true; for(var i=0;i<16;i++) if(!FUN_STAMP_GOT[i]) all=false;
+  return 1+Math.min(funLines(),4)+(all?1:0);
+}
+/* お題を見て、新しく取れたものに スタンプを押す */
+function funStampCheck(){
+  var got=0, i;
+  for(i=0;i<FUN_STAMP.length;i++){
+    if(FUN_STAMP_GOT[i] || !FUN_STAMP[i].f(FUN_ST)) continue;
+    FUN_STAMP_GOT[i]=true; got++;
+    if(window.DMtrack) DMtrack("stamp",{no:i+1});
+  }
+  if(!got) return 0;
+  var before=FUN_HAT.open; FUN_HAT.open=funHatOpen();
+  var p=player;
+  if(p && state==="play"){
+    funPop(p.x+p.w/2,p.y-14,FUN_HAT.open>before?"きせかえ ゲット！":"スタンプ！",FUN_HAT.open>before?"#ff9ad5":"#ff7a7a",true);
+  }
+  if(typeof voice==="function" && typeof AC!=="undefined" && AC){
+    var n=FUN_HAT.open>before?[784,988,1175,1568,1976]:[1175,1568];
+    for(var k=0;k<n.length;k++) voice(n[k],0.1,"square",0.09,0,AC.currentTime+0.25+k*0.07);
+  }
+  return got;
+}
+
+/* ---------------------------------------------------------------- C2 きょうの おまけ */
+var FUN_DAY_KIND=[
+  {nm:"かけら 2ばい",       c:"#bff4ff"},
+  {nm:"ふしぎタイム ながめ", c:"#ffe066"},
+  {nm:"はぶらし 2ばい",     c:"#ffd447"},
+  {nm:"てき とくてん 2ばい", c:"#ff9ad5"}
+];
+function funDayNo(){ var d=new Date(); return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000); }
+/* 歯ブラシが 実際に 出る面（本編の 城の面＝9面「魔王の口腔」は 城めぐりの中だけで 遊ぶので 置かない＝funBrushData。2026-12-24） */
+function funMedalStages(){ var a=[]; if(typeof FUN_BRUSH==="undefined") return a;
+  for(var i=0;i<LEVELS.length;i++) if(FUN_BRUSH[i] && !LEVELS[i].castle) a.push(i);
+  return a; }
+/* きょうの おまけを 出す面＝面えらびで 選べる面（★を 出すため。ゼロは 最初の 6面＝02_zero.js:12 ZERO_CASTLE） */
+function funDayStages(){ var a=funMedalStages();
+  if(typeof ZERO_CASTLE!=="undefined") a=a.filter(function(i){ return i<ZERO_CASTLE; });
+  return a; }
+function funDayStageCount(){ return funDayStages().length; }
+function funDayLucky(){
+  var a=funDayStages(), n=a.length; if(!n) return {si:-1,k:0};
+  var d=funDayNo();
+  return {si:a[(d*7+3)%n], k:d%FUN_DAY_KIND.length};   /* 日ごとに面と おまけが入れかわる（クリアに要る道は変えない） */
+}
+function funDayOn(k){ var L=funDayLucky(); return funBrushData()!==null && L.si===stageIdx && (k===undefined || L.k===k); }
+
+/* ---------------------------------------------------------------- C3 ボスが おこる（体力半分） */
+var FUN_BOSS={t:0};
+function funBossTick(){
+  if(FUN_BOSS.t>0) FUN_BOSS.t--;
+  var b=(typeof boss!=="undefined")?boss:null;
+  if(!b || b.dead!==0 || !b.maxhp || b.funHalf) return;
+  if(b.hp<b.maxhp/2 && b.hp>0){
+    b.funHalf=true; FUN_BOSS.t=120;
+    flash=Math.max(flash,8); shake=Math.max(shake,10);
+    funHitStop(8);
+    funPop(b.x+b.w/2,b.y-16,"おこった！","#ff6a6a",true);
+    for(var i=0;i<14;i++) parts.push({x:b.x+b.w/2,y:b.y+b.h/2,vx:(Math.random()-0.5)*4,vy:-Math.random()*3,life:20+Math.random()*10,col:(i%2)?"#ff6a6a":"#ffd0d0",sz:2});
+    if(typeof voice==="function" && typeof AC!=="undefined" && AC){ voice(220,0.25,"sawtooth",0.12,110); voice(330,0.2,"square",0.08,165,AC.currentTime+0.12); }
+  }
+}
+/* おこりマーク（ゲームでよくある十字の怒りマーク）と湯気。体力が半分を切ったボスに出し続ける＝動きが変わる合図 */
+function funDrawBossMood(){
+  var b=(typeof boss!=="undefined")?boss:null;
+  if(!b || b.dead!==0 || !b.funHalf) return;
+  var x=Math.round(b.x+b.w-2), y=Math.round(b.y-4)+((frame>>4)%2?-1:0), big=FUN_BOSS.t>0 && (FUN_BOSS.t>>2)%2;
+  var u=big?3:2;
+  ctx.fillStyle="#ff3b3b";
+  ctx.fillRect(x-3*u,y-u,2*u,u); ctx.fillRect(x+u,y-u,2*u,u); ctx.fillRect(x-3*u,y+u,2*u,u); ctx.fillRect(x+u,y+u,2*u,u);
+  ctx.fillRect(x-u,y-3*u,u,2*u); ctx.fillRect(x-u,y+2*u,u,2*u); ctx.fillRect(x,y-3*u,u,2*u); ctx.fillRect(x,y+2*u,u,2*u);
+  if(frame%14===0) parts.push({x:b.x+4+Math.random()*(b.w-8),y:b.y,vx:0,vy:-0.6,life:18,col:"#ffffff",sz:1});
+}
+
+/* ---------------------------------------------------------------- D3 ゴースト */
+var FUN_G={rec:[], t:0, play:null, best:{}, vs:{}};
+var FUN_G_MAX=24000;
+function funGhostStart(){
+  FUN_G.rec=[]; FUN_G.t=0; FUN_G.play=null;
+  if(!funBrushData()) return;
+  var src=(typeof FUN_VS!=="undefined" && funVsActive())?FUN_G.vs:FUN_G.best;
+  FUN_G.play=src[stageIdx]||null;
+}
+function funGhostTick(p){
+  if(!p || state!=="play" || !funBrushData()) return;
+  FUN_G.t++;
+  if(FUN_G.rec.length<FUN_G_MAX){
+    var on=p.dead>0?0:1;
+    FUN_G.rec.push([Math.round(p.x),Math.round(p.y),p.face>0?1:-1,on]);
+  }
+}
+function funGhostSave(goal){
+  var si=stageIdx, r=FUN_G.rec;
+  if(!r.length) return;
+  if(goal){ var b=FUN_G.best[si]; if(!b || r.length<b.length) FUN_G.best[si]=r; }
+}
+function funDrawGhost(){
+  var g=FUN_G.play; if(!g || !player) return;
+  var i=Math.min(FUN_G.t,g.length-1); if(i<0) return;
+  if(FUN_G.t>=g.length+60) return;
+  var q=g[i]; if(!q[3]) return;
+  var pv=g[Math.max(0,i-4)];
+  var nm="stand";
+  if(q[1]<pv[1]-1) nm="jump"; else if(q[1]>pv[1]+1) nm="fall"; else if(q[0]!==pv[0]) nm=((i>>3)%2)?"run1":"run2";
+  var im=(typeof shinImage==="function")?(shinImage(nm)||shinImage("stand")):null;
+  ctx.save();
+  ctx.globalAlpha=(FUN_G.t>=g.length)?Math.max(0,0.4*(1-(FUN_G.t-g.length)/60)):0.4;
+  ctx.translate(q[0]+6,q[1]);
+  if(q[2]<0) ctx.scale(-1,1);
+  if(im){ ctx.imageSmoothingEnabled=false; ctx.drawImage(im,-Math.round(im.width/2),player.h-im.height); }
+  else { ctx.fillStyle="#bff4ff"; ctx.fillRect(-6,0,12,player.h); }
+  ctx.restore();
+}
+
+/* ---------------------------------------------------------------- B4 ぼうしの絵 */
+/* g＝描く先・k＝ぼうし・cx＝頭のまん中・by＝頭のてっぺん・u＝1ドットの大きさ */
+function funHatPix(g,k,cx,by,u){
+  u=u||1;
+  function r(x,y,w,h,c){ g.fillStyle=c; g.fillRect(cx+x*u,by+y*u,w*u,h*u); }
+  if(k===1){ r(-5,-3,10,3,"#e83a3a"); r(-4,-4,8,1,"#e83a3a"); r(-5,0,13,1,"#b02020"); r(-1,-4,2,1,"#ffffff"); }
+  else if(k===2){ r(-6,-3,4,4,"#ff7ab8"); r(2,-3,4,4,"#ff7ab8"); r(-2,-2,4,3,"#ff4f9a"); r(-5,-2,2,2,"#ffc0dc"); }
+  else if(k===3){ r(-6,0,12,2,"#ffffff"); r(-1,0,3,2,"#e83a3a"); r(6,0,3,1,"#ffffff"); r(6,1,2,2,"#ffffff"); }
+  else if(k===4){ r(-5,-1,10,2,"#ffffff"); r(-4,-3,8,2,"#e83a3a"); r(-2,-5,6,2,"#e83a3a"); r(2,-6,4,1,"#e83a3a"); r(5,-7,2,2,"#ffffff"); }
+  else if(k===5){ r(-5,-2,10,3,"#ffd447"); r(-5,-4,2,2,"#ffd447"); r(-1,-5,2,3,"#ffd447"); r(3,-4,2,2,"#ffd447"); r(-1,-1,2,1,"#e83a3a"); r(-4,0,8,1,"#c99a1a"); }
+}
+/* 主人公の頭に（39_shin.js drawPlayerSprite から。体の向き・伸び縮みは もう効いている） */
+function funDrawHat(im,bottom,bob){
+  if(!FUN_HAT.wear || !im) return;
+  funHatPix(ctx,FUN_HAT.wear,6,bottom-im.height+(bob||0)+2,1);
+}
+
+/* ---------------------------------------------------------------- D4 きろくカード（B3・B4もここで見る） */
+var FUN_CARD=null;      /* 開いている間：{el, cv} */
+var FUN_CARD_HAT=[];    /* ぼうしの枠の場所（カードの座標） */
+function funCardDraw(){
+  if(!FUN_CARD) return;
+  var cv=FUN_CARD.cv, g=cv.getContext("2d"), Wc=cv.width, Hc=cv.height, i, k;
+  g.fillStyle="#fff8e8"; g.fillRect(0,0,Wc,Hc);
+  g.fillStyle="#2a9fd6"; g.fillRect(0,0,Wc,26);
+  g.textBaseline="middle"; g.textAlign="left";
+  g.font="bold 15px system-ui,sans-serif"; g.fillStyle="#ffffff";
+  g.fillText("きろくカード", 10, 13);
+  var d=new Date();
+  g.font="bold 11px system-ui,sans-serif"; g.textAlign="right";
+  g.fillText(d.getFullYear()+"/"+(d.getMonth()+1)+"/"+d.getDate(), Wc-10, 13);
+  /* 左：おだいスタンプ 4×4 */
+  g.textAlign="left"; g.fillStyle="#1d5b7a"; g.font="bold 11px system-ui,sans-serif";
+  g.fillText("おだい スタンプ", 10, 38);
+  var cw=54, ch=46, ox=8, oy=48;
+  for(i=0;i<16;i++){
+    var cx=ox+(i%4)*cw, cy=oy+Math.floor(i/4)*ch;
+    g.fillStyle=i<8?"#eaf7ff":"#fff0f0"; g.fillRect(cx+1,cy+1,cw-3,ch-3);
+    g.strokeStyle="#9cc8de"; g.lineWidth=1; g.strokeRect(cx+1.5,cy+1.5,cw-4,ch-4);
+    g.fillStyle="#335"; g.font="9px system-ui,sans-serif"; g.textAlign="center";
+    var t=FUN_STAMP[i].t, sp=t.indexOf(" ");
+    if(t.length>6 && sp>0){ g.fillText(t.slice(0,sp),cx+cw/2-1,cy+15); g.fillText(t.slice(sp+1),cx+cw/2-1,cy+28); }
+    else g.fillText(t,cx+cw/2-1,cy+21);
+    if(FUN_STAMP_GOT[i]){
+      /* はなまる：うすい赤の丸に花びら（下のお題の字が読めるように うすく） */
+      g.save(); g.translate(cx+cw/2-1,cy+ch/2-1); g.rotate(-0.25);
+      g.globalAlpha=0.55; g.strokeStyle="#e62828"; g.lineWidth=2.5;
+      g.beginPath(); g.arc(0,0,11,0,Math.PI*2); g.stroke();
+      for(var pt=0;pt<8;pt++){ var a=pt/8*Math.PI*2; g.beginPath(); g.arc(Math.cos(a)*16,Math.sin(a)*13,4,a-1.6,a+1.6); g.stroke(); }
+      g.restore();
+    }
+  }
+  /* 右：面ごとのメダルと歯ブラシ */
+  g.textAlign="left"; g.fillStyle="#1d5b7a"; g.font="bold 11px system-ui,sans-serif";
+  g.fillText("めんの メダル", 236, 38);
+  var MS=funMedalStages();   /* メダルは 歯ブラシが 出る 全部の面（ゼロは 城の面・かくし面も。本編の 城の面は 出ないので 並べない） */
+  for(var j=0;j<MS.length;j++){
+    i=MS[j];
+    var mx=236+(j%5)*48, my=48+Math.floor(j/5)*44, rec=FUN_REC[i];
+    g.fillStyle="#f1ead6"; g.fillRect(mx,my,44,40);
+    g.fillStyle="#7a6a4a"; g.font="9px system-ui,sans-serif"; g.textAlign="left"; g.fillText((i+1)+"",mx+3,my+8);
+    if(rec && rec.m){ var mc=FUN_MEDAL_COL[rec.m]; g.fillStyle=mc[2]; g.beginPath(); g.arc(mx+22,my+17,10,0,Math.PI*2); g.fill(); g.fillStyle=mc[0]; g.beginPath(); g.arc(mx+22,my+17,8,0,Math.PI*2); g.fill(); g.fillStyle=mc[1]; g.fillRect(mx+19,my+13,3,3); }
+    else { g.strokeStyle="#cbbf9f"; g.lineWidth=1; g.beginPath(); g.arc(mx+22,my+17,8,0,Math.PI*2); g.stroke(); }
+    for(k=0;k<3;k++){ g.save(); g.translate(mx+2+k*14,my+30); g.scale(0.85,0.85); funBrushPix(0,0,!!(rec && rec.b[k]),g); g.restore(); }
+  }
+  /* 数 */
+  g.fillStyle="#1d5b7a"; g.font="bold 11px system-ui,sans-serif"; g.textAlign="left";
+  g.fillText("てき "+FUN_ST.kill+"  かけら "+FUN_ST.coin+"  スタンプ "+FUN_STAMP_GOT.filter(Boolean).length+"/16", 236, 192);
+  /* 下：きせかえ（タッチで かぶる） */
+  g.fillText("きせかえ（タッチで かぶる）", 10, 246);
+  FUN_CARD_HAT=[];
+  for(k=0;k<FUN_HATS.length;k++){
+    var hx=176+k*48, hy=226, open=k<FUN_HAT.open;
+    FUN_CARD_HAT.push({x:hx,y:hy,w:44,h:40,k:k,open:open});
+    g.fillStyle=(FUN_HAT.wear===k)?"#ffe9a8":"#eef3f6"; g.fillRect(hx,hy,44,40);
+    g.strokeStyle=(FUN_HAT.wear===k)?"#e0a000":"#b8c8d2"; g.lineWidth=2; g.strokeRect(hx+1,hy+1,42,38);
+    if(!open){ g.fillStyle="#9aaab4"; g.font="bold 16px system-ui,sans-serif"; g.textAlign="center"; g.fillText("？",hx+22,hy+21); continue; }
+    if(k===0){ g.fillStyle="#7a8a94"; g.font="10px system-ui,sans-serif"; g.textAlign="center"; g.fillText("なし",hx+22,hy+21); }
+    else funHatPix(g,k,hx+22,hy+24,3);
+  }
+  g.fillStyle="#7a8a94"; g.font="9px system-ui,sans-serif"; g.textAlign="left";
+  g.fillText("たて・よこ 1れつ そろうと ふえるよ", 10, 262);
+  /* きょうの おまけ */
+  var L=funDayLucky();
+  if(L.si>=0){ g.fillStyle="#b0506a"; g.font="bold 10px system-ui,sans-serif"; g.textAlign="left";
+    g.fillText("きょうの おまけ："+(L.si+1)+"めんで "+FUN_DAY_KIND[L.k].nm, 236, 208); }
+}
+function funCardOpen(){
+  if(FUN_CARD || typeof document==="undefined" || !document.createElement) return;
+  var el=document.createElement("div");
+  el.id="fun-card";
+  el.style.cssText="position:fixed;inset:0;z-index:60;background:rgba(4,12,20,.82);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;";
+  var cv=document.createElement("canvas"); cv.width=480; cv.height=272;
+  cv.style.cssText="width:min(94vw,720px,calc((100vh - 70px)*480/272));height:auto;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.5);touch-action:manipulation;";
+  var bt=document.createElement("button"); bt.type="button"; bt.className="go"; bt.textContent="とじる";
+  el.appendChild(cv); el.appendChild(bt);
+  (document.body||document.documentElement||{appendChild:function(){}}).appendChild(el);
+  FUN_CARD={el:el, cv:cv};
+  funCardDraw();
+  bt.addEventListener("click",funCardClose);
+  cv.addEventListener("click",function(e){
+    var r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*cv.width/r.width, y=(e.clientY-r.top)*cv.height/r.height;
+    funCardTap(x,y);
+  });
+  if(window.DMtrack) DMtrack("card_open",{stamps:FUN_STAMP_GOT.filter(Boolean).length});
+}
+function funCardTap(x,y){
+  for(var i=0;i<FUN_CARD_HAT.length;i++){
+    var h=FUN_CARD_HAT[i];
+    if(x>=h.x && x<h.x+h.w && y>=h.y && y<h.y+h.h){
+      if(h.k>=FUN_HAT.open) return false;         /* 描いたあとに ふえた分も見る */
+      FUN_HAT.wear=h.k; funCardDraw();
+      if(typeof voice==="function" && typeof AC!=="undefined" && AC) voice(1319,0.06,"triangle",0.12,1760);
+      return true;
+    }
+  }
+  return false;
+}
+function funCardClose(){
+  if(!FUN_CARD) return;
+  if(FUN_CARD.el.parentNode) FUN_CARD.el.parentNode.removeChild(FUN_CARD.el);
+  FUN_CARD=null;
+}
+
+/* ---------------------------------------------------------------- まとめて つなぐ（毎コマ・描く・面の始め） */
+function funExtraTick(p){ funBossTick(); funGhostTick(p); }
+function funDrawExtraWorld(){ funDrawGhost(); funDrawBossMood(); }
+
+/* ほかの部品を くるむ（読んだときに1回） */
+(function(){
+  var _kill=funOnKill;
+  funOnKill=function(e){
+    _kill(e);
+    FUN_ST.kill++; if(FUN.combo>FUN_ST.combo) FUN_ST.combo=FUN.combo;
+    if(funDayOn(3)) score+=120*Math.min(FUN.combo,FUN_COMBO_MAX);         /* きょうの おまけ：てき とくてん2ばい */
+    funStampCheck();
+  };
+  var _sq=funSquash;
+  funSquash=function(p,sx,sy,n){ _sq(p,sx,sy,n); if(sy>1){ FUN_ST.jump++; if(FUN_ST.jump===50) funStampCheck(); } };
+  var _coin=funCoinTick;
+  funCoinTick=function(p){
+    var n0=FUN_C.n, all0=FUN_C.all, s0=score;
+    _coin(p);
+    if(FUN_C.n>n0){
+      if(funDayOn(0)) score+=score-s0;                                      /* きょうの おまけ：かけら2ばい */
+      FUN_ST.coin+=FUN_C.n-n0; if(FUN_C.all && !all0) FUN_ST.coinAll++;
+      funStampCheck();
+    }
+  };
+  var _brush=funBrushTick;
+  funBrushTick=function(p){
+    var s0=score, g0=FUN_RUN?FUN_RUN.got.join(""):"";
+    _brush(p);
+    if(FUN_RUN && FUN_RUN.got.join("")!==g0){
+      if(funDayOn(2)) score+=score-s0;                                      /* きょうの おまけ：はぶらし2ばい */
+      FUN_ST.brush1++; funStampCheck();
+    }
+  };
+  var _wgo=funWonderGo;
+  funWonderGo=function(){
+    _wgo();
+    if(funDayOn(1)) FUN_W.on+=900;                                          /* きょうの おまけ：ふしぎタイム ながめ（＋15秒） */
+    FUN_ST.wonder++; funStampCheck();
+  };
+  var _end=funStageEnd;
+  funStageEnd=function(){
+    var deaths=FUN_RUN?FUN_RUN.deaths:-1;
+    var r=_end();
+    if(r){
+      FUN_ST.clear++;
+      if(deaths===0) FUN_ST.nodeath++;
+      if(r.n>=3) FUN_ST.brush3++;
+      if(r.m>FUN_ST.medal) FUN_ST.medal=r.m;
+      funGhostSave(true);
+      funStampCheck();
+    }
+    return r;
+  };
+  var _start=funRunStart;
+  funRunStart=function(){
+    _start();
+    funGhostStart();
+    FUN_BOSS.t=0;
+    if(funDayOn() && player){
+      var L=funDayLucky();
+      funPop(player.x+player.w/2,player.y-18,"きょうの おまけ！ "+FUN_DAY_KIND[L.k].nm,FUN_DAY_KIND[L.k].c,true);
+    }
+  };
+  if(typeof funVsEnd==="function"){
+    var _vend=funVsEnd;
+    funVsEnd=function(){
+      _vend();
+      var R=funVsRank();
+      if(R.length && R[0]===FUN_VS.show) FUN_G.vs[stageIdx]=FUN_G.rec;      /* こうたい たいせん：1位の人の走りを 次の人のゴーストに */
+    };
+  }
+  var _cell=funCellMark;
+  funCellMark=function(cell,i){
+    _cell(cell,i);
+    var L=funDayLucky();
+    if(L.si!==i || !document.createElement) return;
+    var s=document.createElement("span");
+    s.className="fday"; s.textContent="★";
+    s.title="きょうの おまけ："+FUN_DAY_KIND[L.k].nm;
+    s.style.cssText="position:absolute;left:5px;bottom:3px;font-size:12px;line-height:1;color:"+FUN_DAY_KIND[L.k].c+";text-shadow:0 0 3px #000;pointer-events:none;filter:none;";
+    cell.appendChild(s);
+  };
+  /* 面えらびに「カード」のボタン */
+  if(typeof document==="undefined" || !document.getElementById || !document.createElement) return;
+  var bt=document.getElementById("btn-title");
+  if(!bt || !bt.parentNode) return;
+  var b=document.createElement("button");
+  b.id="btn-card"; b.type="button"; b.className="go ghost"; b.textContent="きろくカード";
+  if(b.addEventListener) b.addEventListener("click",function(){ if(typeof audioInit==="function") audioInit(); funCardOpen(); });
+  if(bt.parentNode.insertBefore) bt.parentNode.insertBefore(b,bt);
+})();
+
+/* ===== 24_fun_vs.js ===== */
+/* ============================ D2 こうたい たいせん（おもしろ化 2026-12-24） ============================
+   待合室の1台を順番に回して遊ぶ（パーティーゲームの「交代制」）。
+   ・上の帯の「VS」で入り切り。入れると、次に面を始めたときから 1人60秒
+   ・60秒たつか ボスの部屋の前まで行くと交代。やられても 中間地点から続けてよい（届いた一番先の距離で比べる）
+   ・名前は入れない。くま→うさぎ→ねこ→かえる…の動物マークが順番に付く
+   ・順位はその場だけ（端末にも あいことばにも残さない＝2026-09-13 の決まりのまま。VS を切ると消える）
+   ・結果の画面で ジャンプ／タッチ＝つぎの人が同じ面を最初から */
+var FUN_VS={on:false, t:0, x0:0, best:0, list:[], who:0, show:null, wait:0, goal:false};
+var FUN_VS_SEC=60;
+var FUN_ANIMALS=[
+  {nm:"くま",   c:"#b07a4a", e:"#5a3a1e"},
+  {nm:"うさぎ", c:"#f2f2f2", e:"#e88aa8"},
+  {nm:"ねこ",   c:"#f0b050", e:"#8a5a1a"},
+  {nm:"かえる", c:"#6cc86c", e:"#2a6a2a"},
+  {nm:"ぱんだ", c:"#ffffff", e:"#222222"},
+  {nm:"ぶた",   c:"#f4a0b0", e:"#b05a70"}
+];
+function funVsToggle(){
+  FUN_VS.on=!FUN_VS.on;
+  FUN_VS.list=[]; FUN_VS.who=0; FUN_VS.t=0; FUN_VS.show=null;
+  var b=document.getElementById("btn-vs");
+  if(b){ b.className=FUN_VS.on?"on":""; b.setAttribute("aria-pressed",FUN_VS.on?"true":"false"); }
+  if(typeof voice==="function" && typeof AC!=="undefined" && AC) voice(FUN_VS.on?660:330,0.08,"square",0.1,FUN_VS.on?990:220);
+  if(!FUN_VS.on && state==="funvs"){ state="play"; }
+  if(window.DMtrack) DMtrack("vs",{on:FUN_VS.on?1:0});
+}
+function funVsActive(){ return FUN_VS.on && funBrushData()!==null && !(typeof rushMode!=="undefined" && rushMode) && !(typeof castleMode!=="undefined" && castleMode); }   /* ゼロには castleMode が無い（2026-12-24） */
+/* 面を始めたとき（funRunStart から） */
+function funVsStart(){
+  FUN_VS.goal=false;
+  if(!funVsActive()){ FUN_VS.t=0; return; }
+  FUN_VS.t=FUN_VS_SEC*60;
+  FUN_VS.x0=player?player.x:0; FUN_VS.best=0;
+}
+function funVsTick(p){
+  if(!funVsActive() || FUN_VS.t<=0 || state!=="play" || !p) return;
+  var d=Math.max(0,Math.round((p.x-FUN_VS.x0)/TS));
+  if(d>FUN_VS.best) FUN_VS.best=d;
+  if(p.dead>0) return;                                  /* やられている間は時計を止める */
+  FUN_VS.t--;
+  if(FUN_VS.t>0 && FUN_VS.t<=300 && FUN_VS.t%60===0 && typeof voice==="function" && typeof AC!=="undefined" && AC) voice(1320,0.05,"square",0.08,0);
+  if(BOSS_TRIGGER>0 && p.x>=BOSS_TRIGGER-TS*2){ FUN_VS.goal=true; FUN_VS.t=0; }
+  if(FUN_VS.t<=0) funVsEnd();
+}
+function funVsEnd(){
+  var a=FUN_VS.who%FUN_ANIMALS.length;
+  var rec={a:a, d:FUN_VS.best, goal:FUN_VS.goal, n:FUN_VS.list.length};
+  FUN_VS.list.push(rec);
+  FUN_VS.show=rec; FUN_VS.wait=40;
+  FUN_VS.who++;
+  state="funvs";
+  if(typeof hushMusic==="function") hushMusic();
+  if(typeof voice==="function" && typeof AC!=="undefined" && AC){ var n=[784,988,1175,1568]; for(var j=0;j<4;j++) voice(n[j],0.12,"square",0.1,0,AC.currentTime+j*0.09); }
+}
+function funVsRank(){
+  return FUN_VS.list.slice().sort(function(a,b){ return (b.goal-a.goal) || (b.d-a.d) || (a.n-b.n); });
+}
+var FUN_VS_TAP=false;
+function funVsUpdate(){
+  if(FUN_VS.wait>0){ FUN_VS.wait--; FUN_VS_TAP=false; return; }
+  if(taps.jump || keys.jump || keys.fire || FUN_VS_TAP){
+    FUN_VS_TAP=false; FUN_VS.show=null;
+    if(typeof releaseAllKeys==="function") releaseAllKeys();
+    pendingStage=stageIdx;
+    startGame(false);                                    /* 同じ面を最初から（つぎの人） */
+  }
+}
+/* 動物の顔（中心 cx,cy・大きさ s） */
+function funDrawAnimal(i,cx,cy,s){
+  var A=FUN_ANIMALS[i%FUN_ANIMALS.length], u=Math.max(1,Math.round(s/8));
+  ctx.fillStyle=A.c;
+  if(A.nm==="うさぎ"){ ctx.fillRect(cx-3*u,cy-9*u,2*u,5*u); ctx.fillRect(cx+u,cy-9*u,2*u,5*u); }
+  else if(A.nm==="ねこ"){ ctx.fillRect(cx-4*u,cy-6*u,2*u,2*u); ctx.fillRect(cx+2*u,cy-6*u,2*u,2*u); }
+  else if(A.nm==="かえる"){ ctx.fillRect(cx-4*u,cy-6*u,3*u,3*u); ctx.fillRect(cx+u,cy-6*u,3*u,3*u); }
+  else { ctx.fillRect(cx-4*u,cy-6*u,2*u,2*u); ctx.fillRect(cx+2*u,cy-6*u,2*u,2*u); }   /* くま・ぱんだ・ぶたの耳 */
+  if(A.nm==="ぱんだ"){ ctx.fillStyle=A.e; ctx.fillRect(cx-4*u,cy-6*u,2*u,2*u); ctx.fillRect(cx+2*u,cy-6*u,2*u,2*u); ctx.fillStyle=A.c; }
+  ctx.fillRect(cx-4*u,cy-4*u,8*u,7*u);
+  ctx.fillStyle=A.e;
+  if(A.nm==="ぱんだ"){ ctx.fillRect(cx-3*u,cy-2*u,2*u,2*u); ctx.fillRect(cx+u,cy-2*u,2*u,2*u); ctx.fillStyle="#ffffff"; }
+  ctx.fillRect(cx-2*u,cy-u,u,u); ctx.fillRect(cx+u,cy-u,u,u);
+  ctx.fillStyle=A.e; ctx.fillRect(cx-u,cy+u,2*u,u);
+}
+/* 遊んでいる最中：右上に 動物マークと のこり秒 */
+function funDrawVsHud(){
+  if(!funVsActive() || FUN_VS.t<=0) return;
+  var sec=Math.ceil(FUN_VS.t/60), x=W-66, y=24;
+  ctx.fillStyle="rgba(0,0,0,.45)"; ctx.fillRect(x-4,y-2,64,18);
+  funDrawAnimal(FUN_VS.who,x+7,y+8,10);
+  ctx.font="bold 12px system-ui,sans-serif"; ctx.textAlign="left"; ctx.textBaseline="middle";
+  ctx.fillStyle=(sec<=5 && (frame>>3)%2)?"#ff6a6a":"#ffffff";
+  ctx.fillText(sec+"", x+18, y+8);
+  ctx.fillStyle="#ffe066"; ctx.fillText(FUN_VS.best+"m", x+36, y+8);
+}
+/* 結果と順位の画面（state==="funvs"） */
+function funVsDraw(){
+  ctx.fillStyle="#0b1a26"; ctx.fillRect(0,0,W,H);
+  var R=funVsRank(), sh=FUN_VS.show;
+  ctx.textAlign="center"; ctx.textBaseline="middle";
+  ctx.font="bold 16px system-ui,sans-serif"; ctx.fillStyle="#bff4ff";
+  ctx.fillText("じゅんい", W/2, 22);
+  var n=Math.min(R.length,6);
+  for(var i=0;i<n;i++){
+    var r=R[i], y=50+i*30, me=(sh && r===sh);
+    if(me){ ctx.fillStyle=((frame>>3)%2)?"rgba(255,224,102,.28)":"rgba(255,224,102,.16)"; ctx.fillRect(W/2-120,y-13,240,26); }
+    ctx.font="bold 14px system-ui,sans-serif";
+    ctx.fillStyle=i===0?"#ffe066":(i===1?"#dfe6ee":(i===2?"#e0a070":"#9fb3c4"));
+    ctx.fillText((i+1)+"", W/2-100, y);
+    funDrawAnimal(r.a, W/2-66, y, 16);
+    ctx.textAlign="left"; ctx.fillStyle="#ffffff";
+    ctx.fillText(FUN_ANIMALS[r.a].nm+"さん", W/2-50, y);
+    ctx.textAlign="right"; ctx.fillStyle="#ffe066";
+    ctx.fillText(r.goal?"ゴール！":(r.d+"m"), W/2+110, y);
+    ctx.textAlign="center";
+  }
+  if(FUN_VS.wait<=0 && (frame>>4)%2===0){
+    ctx.font="bold 12px system-ui,sans-serif"; ctx.fillStyle="#bff4ff";
+    var nx=FUN_VS.who%FUN_ANIMALS.length;
+    ctx.fillText("つぎは "+FUN_ANIMALS[nx].nm+"さん（ジャンプで スタート）", W/2, H-18);
+  }
+}
+/* 上の帯にボタンを足す・結果画面のタッチを受ける（読み込んだときに1回） */
+(function(){
+  if(typeof document==="undefined" || !document.getElementById) return;
+  var bar=document.getElementById("bar-r"), pz=document.getElementById("btn-pause");
+  if(!bar || !document.createElement) return;
+  var st=document.createElement("style");
+  st.textContent="#btn-vs{font:bold 11px system-ui,sans-serif;height:26px;padding:0 7px;background:var(--panel);border:1px solid #235c78;"+
+    "border-radius:6px;color:var(--steel);cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;}"+
+    "#btn-vs.on{color:#04121e;background:#ffe066;border-color:#ffe066;}";
+  if(document.head && document.head.appendChild) document.head.appendChild(st);
+  var b=document.createElement("button");
+  b.id="btn-vs"; b.type="button"; b.textContent="VS";
+  b.title="こうたい たいせん：ひとり60びょうずつ じゅんばんに あそんで きょりを くらべる";
+  if(b.setAttribute){ b.setAttribute("aria-label","こうたい たいせん（ひとり60びょうずつ じゅんばんに あそんで きょりを くらべる）"); b.setAttribute("aria-pressed","false"); }
+  if(b.addEventListener) b.addEventListener("click",function(){ audioInit(); funVsToggle(); });
+  if(pz && bar.insertBefore) bar.insertBefore(b,pz); else if(bar.appendChild) bar.appendChild(b);
+  var c=document.getElementById("cv");
+  if(c && c.addEventListener) c.addEventListener("pointerdown",function(){ if(state==="funvs") FUN_VS_TAP=true; });
+})();
+
+/* ===== 24_fun_wonder.js ===== */
+/* ============================ C1 ふしぎスイッチ（おもしろ化 2026-12-24） ============================
+   各面の道の上に「ふしぎのたね」を1つ（置き場所＝24_fun_brushdata.js の FUN_WONDER。test/brush_place.js が道しるべの中ほどの
+   立てる所から選ぶ）。ふれると30秒だけ世界が変わる（マリオワンダーの「ワンダーフラワー」の考え方：同じ面でも驚きがある）。
+   変わり方は面ごとに3種類を順に：
+     0 キラキラむてき … 敵・弾では へらない。敵にさわると倒せる（スター）
+     1 おかしのせかい … 敵がおかしになる。さわると「ぽん」と点（痛くない）
+     2 あわあわタイム … 敵があわに包まれる。さわると割れて点（痛くない）。あわが立ちのぼる
+   ・動き（重力・ジャンプ・速さ）は変えない＝届くかのテストは変わらない
+   ・トゲ・穴・溶岩は今までどおり（killPlayer は止めない＝即死の仕掛けを減らさない決まり）
+   ・届くかの総当たり（test_reach.js：GEAR_TEST_OFF）の間は たねを出さない（調べる状態にまざらないように）
+   口：funWonderTouch（25_game.js 敵にふれた所）・funWonderGuard（25_game.js hurtPlayer の頭）・funWonderDrawEnemy（40_draw.js drawOneEnemy の頭）。
+       毎コマ・描く は 24_fun.js から */
+var FUN_W={seed:null, on:0, kind:0, t:0, title:0};
+var FUN_W_LEN=1800;                                   /* 30秒 */
+var FUN_W_NAME=["キラキラ むてき","おかしの せかい","あわあわ タイム"];
+var FUN_W_COL=["#ffe066","#ff9de2","#9fe8ff"];
+
+function funWonderStart(){                            /* funRunStart から：その面の たねを置く */
+  FUN_W.on=0; FUN_W.t=0; FUN_W.title=0; FUN_W.seed=null;
+  if(typeof FUN_WONDER==="undefined" || !funBrushData()) return;
+  if(typeof GEAR_TEST_OFF!=="undefined" && GEAR_TEST_OFF) return;
+  var d=FUN_WONDER[stageIdx]; if(!d) return;
+  FUN_W.seed={x:d[0]-8, y:d[1]-20, w:16, h:18, t:0, used:false};
+  FUN_W.kind=stageIdx%3;
+}
+function funWonderOn(){ return FUN_W.on>0; }
+function funWonderGo(){
+  FUN_W.on=FUN_W_LEN; FUN_W.t=0; FUN_W.title=110;
+  FUN_W.seed.used=true;
+  flash=Math.max(flash,18); shake=Math.max(shake,6);
+  funHitStop(6);
+  if(typeof voice==="function" && typeof AC!=="undefined" && AC){
+    var n=[523,659,784,1047,1319,1568];
+    for(var i=0;i<n.length;i++) voice(n[i],0.12,"square",0.12,0,AC.currentTime+i*0.06);
+  }
+  if(window.DMtrack) DMtrack("wonder",{stage_no:stageIdx+1, kind:FUN_W.kind});
+}
+function funWonderEnd(){
+  FUN_W.on=0;
+  if(typeof voice==="function" && typeof AC!=="undefined" && AC){
+    var n=[1047,784,659,523];
+    for(var i=0;i<n.length;i++) voice(n[i],0.1,"triangle",0.1,0,AC.currentTime+i*0.07);
+  }
+}
+/* 毎コマ（funTick から） */
+function funWonderTick(p){
+  var s=FUN_W.seed;
+  if(s && !s.used){
+    s.t++;
+    if(p && p.dead===0 && overlap(p,s)) funWonderGo();
+  }
+  if(FUN_W.title>0) FUN_W.title--;
+  if(FUN_W.on>0){
+    FUN_W.t++;
+    if(p && p.dead>0){ funWonderEnd(); return; }      /* やられたら おしまい */
+    if(--FUN_W.on===0) funWonderEnd();
+    /* 見た目：むてき＝にじ色の粒・あわ＝立ちのぼるあわ */
+    if(FUN_W.kind===0 && p && FUN_W.t%3===0){
+      var cs=["#ff6b6b","#ffd447","#6bff95","#6bd5ff","#c78bff"];
+      parts.push({x:p.x+Math.random()*p.w,y:p.y+Math.random()*p.h,vx:(Math.random()-0.5)*0.6,vy:-0.4-Math.random()*0.5,life:16,col:cs[(FUN_W.t/3|0)%5],sz:2});
+    }
+    if(FUN_W.kind===2 && FUN_W.t%10===0){
+      parts.push({x:cam.x+Math.random()*VW,y:cam.y+VH+4,vx:(Math.random()-0.5)*0.3,vy:-0.9-Math.random()*0.6,life:150,col:"#d9f6ff",sz:3});
+    }
+  }
+}
+/* 敵にふれた（25_game.js）：true を返すと その敵は倒れる（呼んだ側が enemies から外す） */
+function funWonderTouch(e){
+  if(FUN_W.on<=0) return false;
+  var cx=e.x+(e.w||14)/2, cy=e.y+(e.h||14)/2;
+  if(FUN_W.kind===0){
+    part(cx,cy,"#ffe066",12,2.6);
+    if(SFX.kill) SFX.kill();
+    score+=120; funOnKill(e);
+  } else {
+    for(var k=0;k<12;k++){
+      var a=k/12*Math.PI*2;
+      parts.push({x:cx,y:cy,vx:Math.cos(a)*1.8,vy:Math.sin(a)*1.8,life:16,col:FUN_W.kind===1?((k%2)?"#ff9de2":"#fff3b0"):((k%2)?"#ffffff":"#9fe8ff"),sz:2});
+    }
+    score+=200;
+    funPop(cx,cy-6,"+200",FUN_W_COL[FUN_W.kind]);
+    if(typeof voice==="function" && typeof AC!=="undefined" && AC) voice(FUN_W.kind===1?880:1175,0.08,"sine",0.18,FUN_W.kind===1?1320:1760);
+  }
+  if(typeof dropItem==="function") dropItem(cx,cy);
+  return true;
+}
+/* hurtPlayer の頭：むてきの間は敵・弾で へらない（トゲ・穴は killPlayer なので別） */
+function funWonderGuard(){ return FUN_W.on>0 && FUN_W.kind===0; }
+/* 敵の絵（40_draw.js drawOneEnemy の頭）：おかし・あわの間は描きかえる。true を返すと元の絵は描かない */
+function funWonderDrawEnemy(e){
+  if(FUN_W.on<=0 || FUN_W.kind===0) return false;
+  var cx=Math.round(e.x+(e.w||14)/2), cy=Math.round(e.y+(e.h||14)/2), t=frame;
+  if(FUN_W.kind===1){
+    /* 包み紙のあめ玉（色は敵ごとに変える） */
+    var cols=["#ff6b9d","#ffd447","#6bd5ff","#8bff9d","#c78bff"];
+    var c=cols[(Math.abs(Math.round(e.x0||e.x))>>4)%cols.length];
+    var wob=Math.sin(t*0.15+cx)*1;
+    ctx.fillStyle="#ffffff";
+    ctx.beginPath(); ctx.moveTo(cx-6,cy+wob); ctx.lineTo(cx-11,cy-4+wob); ctx.lineTo(cx-11,cy+4+wob); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx+6,cy-wob); ctx.lineTo(cx+11,cy-4-wob); ctx.lineTo(cx+11,cy+4-wob); ctx.closePath(); ctx.fill();
+    ctx.fillStyle=c; ctx.beginPath(); ctx.arc(cx,cy,6.5,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle="#ffffff"; ctx.globalAlpha=0.8; ctx.fillRect(cx-3,cy-4,2,2); ctx.globalAlpha=1;
+    ctx.fillStyle="rgba(255,255,255,.55)"; ctx.fillRect(cx-6,cy-1,12,1);
+    return true;
+  }
+  /* あわ：中に敵の色の影・ふちが光る */
+  var r=9+Math.sin(t*0.12+cx)*0.8;
+  ctx.globalAlpha=0.35; ctx.fillStyle="#bfefff"; ctx.beginPath(); ctx.arc(cx,cy,r,0,Math.PI*2); ctx.fill();
+  ctx.globalAlpha=0.9; ctx.fillStyle="#ffffff"; ctx.fillRect(cx-5,cy-6,3,2); ctx.fillRect(cx-6,cy-4,1,2);
+  ctx.globalAlpha=0.5; if(typeof drawEnemyBody==="function"){ ctx.save(); ctx.translate(cx,cy); ctx.scale(0.6,0.6); ctx.translate(-cx,-cy); drawEnemyBody(e); ctx.restore(); }
+  ctx.globalAlpha=1;
+  return true;
+}
+/* たねの絵（世界の中） */
+function funDrawWonderSeed(){
+  var s=FUN_W.seed; if(!s || s.used) return;
+  if(s.x+s.w<cam.x-20 || s.x>cam.x+VW+20 || s.y+s.h<cam.y-20 || s.y>cam.y+VH+20) return;
+  var cx=s.x+8, cy=s.y+9+Math.sin(s.t*0.08)*2, t=s.t;
+  /* 後ろの光 */
+  ctx.globalAlpha=0.25+0.15*Math.sin(t*0.12);
+  ctx.fillStyle=FUN_W_COL[FUN_W.kind]; ctx.beginPath(); ctx.arc(cx,cy,12,0,Math.PI*2); ctx.fill();
+  ctx.globalAlpha=1;
+  /* 花びら5枚（にじ色に回る） */
+  var cs=["#ff6b6b","#ffd447","#6bff95","#6bd5ff","#c78bff"];
+  for(var i=0;i<5;i++){
+    var a=t*0.04+i/5*Math.PI*2;
+    ctx.fillStyle=cs[i]; ctx.beginPath(); ctx.arc(cx+Math.cos(a)*5,cy+Math.sin(a)*5,3.4,0,Math.PI*2); ctx.fill();
+  }
+  /* まん中は白い歯＋目 */
+  ctx.fillStyle="#ffffff"; ctx.beginPath(); ctx.arc(cx,cy,3.6,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle="#1b2a3a"; ctx.fillRect(cx-2,cy-1,1,2); ctx.fillRect(cx+1,cy-1,1,2);
+  /* 足もとの くき */
+  ctx.fillStyle="#3fbf6b"; ctx.fillRect(Math.round(cx)-1,Math.round(cy)+5,2,s.y+s.h-Math.round(cy)-3);
+}
+/* 画面の上：題名（はじめ）と のこり時間の帯 */
+function funDrawWonderHud(){
+  if(FUN_W.on<=0 && FUN_W.title<=0) return;
+  if(FUN_W.title>0){
+    var k=FUN_W.title, a=Math.min(1,k/20), z=k>95?1+(k-95)*0.06:1;
+    ctx.globalAlpha=a;
+    funText("ふしぎ タイム！",W/2,H*0.36,"#ffffff",Math.round(22*z));
+    funText(FUN_W_NAME[FUN_W.kind],W/2,H*0.36+22,FUN_W_COL[FUN_W.kind],14);
+    ctx.globalAlpha=1;
+  }
+  if(FUN_W.on>0){
+    var w=120, x=W/2-w/2, y=40, f=FUN_W.on/FUN_W_LEN;
+    var blink=(FUN_W.on<180 && (FUN_W.on>>3)%2===0);
+    ctx.fillStyle="rgba(10,20,34,.75)"; ctx.fillRect(x-2,y-2,w+4,7);
+    if(!blink){ ctx.fillStyle=FUN_W_COL[FUN_W.kind]; ctx.fillRect(x,y,Math.round(w*f),3); }
+  }
+}
+
 /* ===== 24_gear_data.js ===== */
 /* ============================ 習得イベント（装備）の表と状態（2026-09-29） ============================
    仕組みは src/53_gear.js。ここには「値を持つ変数」だけを置く。
@@ -4474,6 +5705,7 @@ function moveY(e){
   var s=function(x,y){ return solidPx(x,y) || (top && ladderTopPx(x,y)) || (roof && y<ROOF*TS); };
   for(var x=e.x+1;x<e.x+e.w-1;x+=6){ if(s(x,y0)){hit=true;break;} }
   if(!hit && s(e.x+e.w-2,y0)) hit=true;
+  if(hit && e===player && e.vy<0 && funCornerNudge(e,ny,s)) return;   /* 頭が角に少しかかっただけなら横へずらして通す（24_fun.js） */
   if(hit){
     if(e.vy>0){ e.y=Math.floor((ny+e.h)/TS)*TS-e.h-0.01; e.grounded=true; }
     /* 天井に頭をぶつけたとき grounded を消し忘れていた（2026-09-06修正）。
@@ -4680,6 +5912,7 @@ function reset(){
   taps.jump=false; taps.slide=false; taps.fire=false;
   curWeapon=0; refillWeapons(); updateWeaponBar();
   gearApply();                                  /* 溜め時間（電動ハブラシ）など装備の効き目をそろえる（53_gear.js） */
+  funStageStart();                              /* おもしろ化の その面の状態を戻す（24_fun.js） */
   etankReset();                                 /* この面のエナメル缶を置き直す（倒した面の再訪でも。55_etank.js） */
 }
 
@@ -5275,8 +6508,9 @@ function update(){
     replayT++;
     var onFloor=!p.climb && p.slide===0 && p.vy>=0 && p.vy<=1.2
                 && (solidPx(p.x+p.w/2,p.y+p.h+1) || p.grounded);
-    if((replayT>=REPLAY_WAIT && onFloor) || replayT>=REPLAY_MAX) startWarp();
+    if((replayT>=REPLAY_WAIT && onFloor) || replayT>=REPLAY_MAX){ funStageEnd(); startWarp(); }   /* 倒した面の再訪でもメダル（24_fun_brush.js） */
   }
+  funTick(p);                                   /* 数字の浮き・伸び縮み（24_fun.js） */
   gearTimerRefund(gE0);
 }
 
@@ -5501,7 +6735,7 @@ function updateEnemies(){
         if(b.pierce||b.big>=1) b.cd=10; else pbullets.splice(j,1);
         if(e.hp<=0){
           part(e.x+7,e.y+7,C.caries,14,2.6);
-          SFX.kill(); score+=120;
+          SFX.kill(); score+=120; funOnKill(e);   /* はじけ・数字・れんぞく（24_fun.js） */
           dropItem(e.x+7,e.y+7);
           if(e.sp){ e.sp.dead=true; e.sp.inst=null; }
           enemies.splice(i,1);
@@ -5511,7 +6745,10 @@ function updateEnemies(){
     }
     if(enemies[i]!==e) continue;
 
-    if(overlap(p,e) && !WSTOP.on) hurtPlayer(3,false,e.x+7);   /* 止まっている敵にふれても痛くない */
+    if(overlap(p,e) && !WSTOP.on){
+      if(funWonderTouch(e)){ if(e.sp){ e.sp.dead=true; e.sp.inst=null; } enemies.splice(i,1); continue; }   /* ふしぎタイム：さわると倒せる・おかし・あわ（24_fun_wonder.js） */
+      hurtPlayer(3,false,e.x+7);   /* 止まっている敵にふれても痛くない */
+    }
     if(e.x<cam.x-120 || e.x>cam.x+VW+120 || e.y>LVH+40){
       if(e.sp) e.sp.inst=null;
       enemies.splice(i,1);
@@ -5733,6 +6970,7 @@ function killPlayer(){
   var p=player;
   if(p.dead>0) return;
   p.hp=0; p.dead=86; p.vx=0; p.vy=0; p.climb=false;
+  funOnDeath();                                      /* メダルのため やられた数を数える（24_fun_brush.js） */
   /* 画面の中で爆発させる。縦に長い面では「いま映っている範囲」の下端に寄せる
      （VH-24 だと世界座標では面の上のほうになり、穴に落ちたときの爆発が映らなかった。院長指摘 2026-09-13） */
   burstDeath(Math.max(cam.x+12,Math.min(cam.x+VW-12,p.x+p.w/2)), Math.max(cam.y+12,Math.min(cam.y+VH-24,p.y+p.h/2)));
@@ -5773,6 +7011,7 @@ function zeroHazard(){
 function hurtPlayer(dmg,respawn,srcX,raw){
   var p=player;
   if(p.inv>0||p.dead>0) return;
+  if(funWonderGuard()) return;                  /* キラキラむてき（24_fun_wonder.js。トゲ・穴・溶岩は zeroHazard なので別） */
   if(ooOn()){ ooGlint(p,srcX); return; }        /* おおせんせい：敵・弾・電気・炎では へらない（光って はじく。59_oo.js） */
   if(gearKicking(p)) return;                    /* キックスライディング中は無敵（53_gear.js。トゲ・穴・溶岩は別＝zeroHazard） */
   if(p.bite>0) return;                          /* 特殊武器11 カミカミ・スライドで すべって噛みついている間は無敵（トゲ・穴・溶岩は別＝zeroHazard） */
@@ -14042,7 +15281,7 @@ function updateBoss(){
       if(weak && b.wkInv>0) continue;
       if(weak) mult*=3;
       if(weak && S.wkGap) b.wkInv=S.wkGap;
-      b.hp-=bl.dmg*mult*(S.takeMul?S.takeMul(b):1); b.hurt=10;   /* takeMul：受けるダメージの倍率（ゼロのミュータンス第1段階＝ほとんど効かない） */
+      b.hp-=bl.dmg*mult*(S.takeMul?S.takeMul(b):1); b.hurt=10; funOnBossHit(bl.dmg*mult);   /* takeMul：受けるダメージの倍率（ゼロのミュータンス第1段階＝ほとんど効かない） */
       part(bl.x,bl.y,weak?"#ffffff":(mult>1?C.gold:C.mint),weak?12:6,weak?3:2);
       if(weak) shake=Math.max(shake,6);
       if(bl.pierce||bl.big>=1) bl.cd=12; else pbullets.splice(k,1);
@@ -16813,7 +18052,9 @@ function drawPlayerSprite(){
     /* 撃った瞬間だけ体を1px後ろへ（反動。院長指示 2026-09-14「モーションをはっきり」） */
     var rc=(p.recoil>0)?-1:0;
     ctx.save(); ctx.translate(rc,0);
+    var fsc=funPlayerScale(p); if(fsc){ ctx.translate(6,p.h); ctx.scale(fsc[0],fsc[1]); ctx.translate(-6,-p.h); }   /* 跳ぶと伸び・着地でつぶれる（24_fun.js） */
     drawShinImage(im, p.h, bobI);
+    funDrawHat(im, p.h, bobI);                    /* きせかえの ぼうし（24_fun_extra.js） */
     if(ooOn() && p.ooGl>0){                         /* はじいた 瞬間は 白く 光る */
       var wh0=shinWhite(nm); if(wh0){ ctx.globalAlpha=Math.min(1,p.ooGl/8); drawShinImage(wh0,p.h,bobI); ctx.globalAlpha=1; }
     }
@@ -17004,6 +18245,7 @@ function draw(){
     drawPlayerSprite();
     drawLava();
     drawParts();
+    funDrawWorld();          /* 浮かぶ数字（24_fun.js） */
     drawGearFront();         /* カプセルの演出の妖精と光の粒（主人公より手前。53_gear.js） */
     drawWeaponOver();        /* ネバネバにつかまった敵・ボスのべとべと（42_wdraw.js） */
     drawBfxWorld();          /* ボスの仕掛け（予告じるし・回る盾・鉄球・分身・風。2026-09-22） */
@@ -17898,6 +19140,7 @@ function drawEnemies(){
 }
 /* 敵も1体ずつ縁取る（2026-09-12。手足・ひげ・羽がシルエットで分かるように） */
 function drawOneEnemy(e){
+  if(funWonderDrawEnemy(e)) return;             /* ふしぎタイムの おかし・あわ（24_fun_wonder.js） */
   var mg=14;
   withOutline(Math.round(e.x)-mg,Math.round(e.y)-mg,
               (e.w||14)+mg*2,(e.h||14)+mg*2,"#0b1118",function(){ drawEnemyBody(e); });
@@ -18530,6 +19773,7 @@ function drawHud(){
     px(11+i*19,H-13,17,1,"rgba(255,255,255,.15)");
   }
   }
+  funDrawHud();                                 /* れんぞく（24_fun.js） */
   cpDraw();                                     /* 残りの人数・CHECKPOINT（56_checkpoint.js） */
   document.getElementById("score").textContent="SCORE "+("000000"+score).slice(-6);
 }
@@ -20895,6 +22139,7 @@ function drawWin(){
   }
 
   /* 「押すとスキップ」も出さない（文字なし） */
+  funDrawEnd(false);                        /* メダルと歯ブラシの絵（文字なし。24_fun_brush.js） */
 }
 
 /* 曲が鳴り終わった。主人公が光の柱になって上へ抜ける場面へ */
@@ -21004,6 +22249,7 @@ function drawWarp(){
     var c=winConf[c2];
     px(c.x,c.y,Math.abs(Math.cos(c.t))*c.sz+1,c.sz,c.col);
   }
+  funDrawEnd(true);                                   /* メダル（倒した面の再訪は ここで はじめて出る。24_fun_brush.js） */
   if(warpT>WARP_DARK){                                /* 暗転 */
     ctx.globalAlpha=Math.min(1,(warpT-WARP_DARK)/(WARP_LEN-WARP_DARK-2));
     ctx.fillStyle="#000000"; ctx.fillRect(0,0,W,H);
@@ -22592,6 +23838,7 @@ function makeCell(i,lock,note,msg){
   cell.appendChild(nm); cell.appendChild(ti);
   if(!lock) drawPortrait(lv.boss,cvp.getContext("2d"),64);
   if(!lock) gearWeakMark(cell,i);               /* デンタルミラー：弱点の印（53_gear.js） */
+  if(!lock) funCellMark(cell,i);                /* かくし歯ブラシ3本の印・メダルの色（24_fun_brush.js） */
   else selDrawLock(cvp.getContext("2d"),mid?lv.boss:null);
   if(done){ var ck=document.createElement("div"); ck.className="clr"; ck.textContent="クリア"; cell.appendChild(ck); }
   selCells[i]=cell;
@@ -22759,6 +24006,7 @@ function startGame(withIntro){
   loadStage(pendingStage);
   cpStart();                                    /* 残りの人数・中間地点を面の最初に戻す（56_checkpoint.js） */
   reset();
+  funRunStart();                                /* かくし歯ブラシ・メダルの その回の記録を始める（24_fun_brush.js） */
   setTag(LEVELS[pendingStage].name);
   /* 倒した面の再訪はボスが出ないので、登場シーンも出さない（ボスラッシュの再戦は出す。2026-09-29） */
   if(withIntro===true && !(bossDone(pendingStage) && !rushMode)) startBossIntro();
@@ -22843,6 +24091,7 @@ function onBossDown(){
     DMtrack("stage_clear", {stage_no:stageIdx+1, stage:LEVELS[stageIdx].name, cleared_total:dn});
     if(dn>=LEVELS.length) DMtrack("all7_clear", {cleared_total:dn});   /* ゼロは 10面（名前は 前のまま） */
   }
+  funStageEnd();                                /* メダルを決める（24_fun_brush.js） */
   var S=BOSSES[boss.kind];
   if(stageIdx===ZERO_KAKUSHI){                  /* かくし面の ケーキの おうさま：物語「cakeking_end」→ がんばった かず の 画面（59_oo.js） */
     zeroStory("cakeking_end",null,function(){ kakushiFinish(); });
@@ -23003,7 +24252,7 @@ var acc=0, last=performance.now(), frameCost=16;
    テスト（test/test_pause.js）も本物と同じこれを呼んで確かめる（2026-09-29） */
 function stepOnce(){
   if(opVidMode && state!=="opening") opVidStop();   /* 別の場面へ移ったらCM動画を止める（2026-11-07） */
-  if(state==="play") update();
+  if(state==="play"){ if(funStepSkip()) return; update(); }   /* ヒットストップ中は進めない（24_fun.js。2026-12-24） */
   else if(state==="opening") updateOpening();
   else if(state==="title") updateTitle();
   else if(state==="ending") updateEnding();
@@ -23015,6 +24264,7 @@ function stepOnce(){
   else if(state==="gearev") updateGearEv();     /* 習得イベント（53_gear.js） */
   else if(state==="story") updateStory();       /* ゼロの物語の場面＝ゲームの時間は止まる（57_story_hooks.js） */
   else if(state==="pause") pauseTick();         /* ポーズ中：エナメル缶の回復だけ1目盛りずつ進める（フレーム・敵・仕掛けは止めたまま。55_etank.js） */
+  else if(state==="funvs") funVsUpdate();       /* こうたい たいせんの順位（24_fun_vs.js） */
   taps.jump=false; taps.slide=false;
 }
 function loop(now){
@@ -23036,6 +24286,7 @@ function loop(now){
   else if(state==="demo") drawDemo();
   else if(state==="gearev") drawGearEv();
   else if(state==="story") drawStory();
+  else if(state==="funvs") funVsDraw();
   else draw();
   requestAnimationFrame(loop);
 }
@@ -23347,7 +24598,7 @@ function gearKickTick(){
     part(e.x+e.w/2,e.y+e.h/2,"#ffd447",6,2.2);
     if(e.hp<=0){
       part(e.x+7,e.y+7,C.caries,14,2.6);
-      SFX.kill(); score+=120;
+      SFX.kill(); score+=120; funOnKill(e);   /* 24_fun.js */
       dropItem(e.x+7,e.y+7);
       if(e.sp){ e.sp.dead=true; e.sp.inst=null; }
       enemies.splice(i,1);

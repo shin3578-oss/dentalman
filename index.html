@@ -298,6 +298,67 @@ function DMtrack(name,params){
     color:#ffffff;text-shadow:1px 1px 0 #0a2440;margin-top:2px;
   }
   .cell .ti{font-size:clamp(6px,1.1vw,8px);color:#bcd9f0;line-height:1.05;padding-bottom:3px;}
+
+  /* ==== ボス選択を「1画面に ぜんぶ見える」形に（2026-12-24 院長「このボスキャラ表示も もっとロックマン風にして」） ====
+     前はスマホで 中身555pxのうち187pxしか見えず、下がスクロールで切れていた。
+     まん中＝ボスの盤（画面の高さいっぱい・4×4）／左＝何体たおしたか・主人公の切りかえ／右＝あいことば・きろくカード・タイトルへ。
+     大きさは 画面（#s-select）の高さで決める（cqh＝画面の高さの1%）。 */
+  #s-select{container-type:size;}
+  #s-select.on{
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-rows:auto repeat(3,minmax(0,1fr));
+    column-gap:2.4cqw;row-gap:1cqh;
+    align-items:center;justify-items:center;
+    padding:1.5cqh 2cqw 2.4cqh;overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 50% 55%, rgba(80,170,255,.22), rgba(0,0,0,0) 60%),
+      repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,0) 1px 3px),
+      repeating-linear-gradient(90deg, rgba(120,200,255,.07) 0 1px, rgba(0,0,0,0) 1px 24px),
+      linear-gradient(180deg,#1b5c9c,#103f73 55%,#0a2a50);
+    box-shadow:inset 0 0 0 3px #9fc8e8, inset 0 0 0 5px #234e75, inset 0 0 26px rgba(0,0,0,.55);
+  }
+  #s-select .kicker{grid-column:1/-1;grid-row:1;font-size:clamp(8px,5.2cqh,20px);letter-spacing:.3em;
+    color:#fff;text-shadow:2px 2px 0 #0a2440,0 0 8px rgba(120,200,255,.8);}
+  #grid{grid-column:2;grid-row:2/5;height:100%;width:auto;max-width:none;aspect-ratio:4/calc(var(--rows,4)*1.2);
+    gap:1.1cqh;align-content:stretch;grid-template-rows:repeat(var(--rows,4),minmax(0,1fr));}
+  #grid .cell{min-height:0;min-width:0;padding:.9cqh .9cqh 0;overflow:hidden;}
+  #grid .cell canvas{flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1/1;}
+  #grid .cell .nm{font-size:clamp(5px,2.3cqh,12px);white-space:nowrap;margin-top:.3cqh;letter-spacing:-.04em;max-width:100%;overflow:hidden;}
+  #grid .cell .ti{font-size:clamp(5px,1.9cqh,9px);white-space:nowrap;padding-bottom:.5cqh;}
+  @container (max-height:300px){ #grid .cell .ti{display:none;} #grid{aspect-ratio:4/calc(var(--rows,4)*1.1);} }
+  #sel-msg{grid-column:1;grid-row:2/4;align-self:center;font-size:clamp(7px,3.4cqh,14px);line-height:1.5;max-width:none;}
+  #skin-box{grid-column:1;grid-row:4;align-self:center;margin:0 !important;}
+  #s-select .codebox{grid-column:3;grid-row:2;align-self:center;margin:0;max-width:100%;font-size:clamp(7px,3cqh,13px);}
+  #btn-card{grid-column:3;grid-row:3;align-self:center;}
+  #btn-title{grid-column:3;grid-row:4;align-self:center;}
+  #s-select .codebox *{font-size:inherit;}
+  #s-select .codebox .codenote{display:none;}
+  #s-select .codebox .codeline{display:flex;flex-direction:column;align-items:center;gap:.2em;margin:0 0 .4em;}
+  #s-select .codebox .coderow{display:flex;flex-direction:column;align-items:center;gap:.4em;}
+  #s-select .codebox input{width:7em;}
+  #s-select button.go.ghost{font-size:clamp(7px,3cqh,13px);padding:.8em 1.2em;}
+  /* 横の2列は 画面の幅の約2割に収める（はみ出し・重なりを防ぐ） */
+  #grid{max-width:56cqw;}
+  #s-select .codebox, #btn-card, #btn-title, #sel-msg, #skin-box{max-width:100%;min-width:0;}
+  /* 全クリア後の「主人公（押して えらぶ）」も 左の列に収める（ボタンの大きさは 50_main.js skinButton が直接決めているので !important で上書き） */
+  #skin-box p{font-size:clamp(6px,min(2.6cqh,1.7cqw),12px) !important;margin:0 0 .3em !important;}
+  #skin-box button{font-size:clamp(6px,min(2.4cqh,1.6cqw),11px) !important;padding:.3em .4em .2em !important;}
+  #skin-box canvas{width:min(11cqh,7cqw) !important;height:min(11cqh,7cqw) !important;}
+  #skin-box > div{gap:.6em !important;}
+  #grid .cell.done::after{font-size:clamp(5px,1.9cqh,9px) !important;padding:.1em .35em !important;top:.6cqh !important;right:.6cqh !important;}
+  #s-select .codebox{font-size:clamp(7px,min(2.8cqh,1.9cqw),13px);padding:.5em .6em;}
+  #s-select .codebox .codeline{white-space:normal;text-align:center;line-height:1.3;}
+  #s-select .codebox input{width:100%;max-width:7em;font-size:1.2em;padding:.3em .2em;box-sizing:border-box;}
+  #s-select button.go.ghost{font-size:clamp(7px,min(2.8cqh,1.9cqw),13px);padding:.7em .8em;white-space:nowrap;max-width:100%;}
+  #s-select .codebox button.go.ghost{font-size:1em;}
+  #sel-msg{font-size:clamp(7px,min(3.2cqh,2cqw),14px);}
+  /* 選んでいる（指・マウスが乗っている）マスは 金の枠が 点滅（カーソル） */
+  #grid .cell:hover, #grid .cell:focus-visible{outline:none;animation:selblink .36s steps(1) infinite;z-index:2;}
+  @keyframes selblink{
+    0%{box-shadow:inset 0 0 0 2px #fff, inset 0 0 0 4px #ffd447, 0 0 0 2px #ffd447, 0 0 12px rgba(255,212,71,.8);}
+    50%{box-shadow:inset 0 0 0 2px #dff0ff, inset 0 0 0 4px #234e75, 0 2px 0 #0a2440;}
+  }
   .cell:active{transform:translateY(2px);}
   /* たおしたボスは灰色にする（院長指示 2026-09-16）。
      額縁・顔・名前まで色をぬいて、残りが一目でわかるようにする。
@@ -734,7 +795,9 @@ function DMtrack(name,params){
       gap:3px;
       height:100dvh;
       min-height:0;
-      padding:2px calc(4px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+      /* 2026-12-24 院長「この部分が勿体無い、画面を大きくしたい、できる限り」：左右の余白を カメラのくぼみの手前まで詰める。
+         iPhone のくぼみは 端から約38pxまで・高さは まんなかだけ。安全の幅（約59px）から22px引き、ボタンは下に寄せて くぼみと重ねない */
+      padding:2px max(6px, calc(env(safe-area-inset-right) - 22px)) calc(2px + env(safe-area-inset-bottom)) max(6px, calc(env(safe-area-inset-left) - 22px));
     }
     #bar{grid-column:1/-1;grid-row:1;max-width:none;font-size:9px;}
     #stage-tag{font-size:9px;}
@@ -757,8 +820,8 @@ function DMtrack(name,params){
     #wbar .wchip{min-width:33px;font-size:7px;padding:2px 3px 3px;gap:2px;}
     #wbar .wchip .we{width:24px;height:3px;}
     #pad{display:contents;}
-    #pad>.cluster{grid-row:2;align-self:center;}
-    #app{column-gap:8px;}
+    #pad>.cluster{grid-row:2;align-self:end;}     /* 下に寄せる（親指が届きやすく、くぼみ＝まんなかの高さと重ならない） */
+    #app{column-gap:4px;}
     #pad>.dpad{grid-column:1;}
     #pad>.rside{grid-column:3;}
     #app{--bs:clamp(46px, 8.2vh, 76px);}   /* 絵をできるだけ大きく取る */
@@ -836,6 +899,14 @@ function DMtrack(name,params){
   }
   .how[open] summary{margin-bottom:6px;background:none;border:0;padding:0;}
   .how .keys{margin:0;}
+  /* 遊び方の動画（2026-12-24）：開いたら ゲーム画面いっぱい */
+  .how .how-x{display:none;margin-left:10px;color:var(--steel);font-size:.9em;}
+  .how[open]{position:absolute;inset:4px;max-height:none;z-index:8;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 6px;overflow:auto;}
+  .how[open]>summary{align-self:stretch;text-align:center;}
+  .how[open]>summary .how-x{display:inline;}
+  .how video{display:block;width:100%;flex:1 1 auto;min-height:0;max-height:calc(100% - 44px);object-fit:contain;background:#000;border-radius:6px;}
+  .how-more{align-self:stretch;font-size:.92em;}
+  .how-more>summary{cursor:pointer;color:var(--steel);text-align:center;}
 
   /* ---- ボスを選んだ瞬間の演出 ---- */
   #pickflash{
@@ -885,8 +956,12 @@ function DMtrack(name,params){
         <button class="go" id="btn-start">Start</button>
         <button class="go ghost" id="btn-op">▶ オープニング</button>
       </div>
-      <details class="how" id="how">
-        <summary>あそびかた</summary>
+      <!-- 2026-12-24 院長「遊び方が分かりづらいから、動画にして」：開くと ゲーム画面いっぱいに 遊び方の動画（test/howto_rec.py で 本物のゲームを録画）。
+           文字の説明は「くわしい せつめい」に たたんで残す（パソコンのキー用） -->
+      <details class="how" id="how" ontoggle="var v=document.getElementById('howvid'); if(!v) return; if(this.open){ try{ v.currentTime=0; var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} } else v.pause();">
+        <summary>あそびかた<span class="how-x">とじる ✕</span></summary>
+        <video id="howvid" src="howto.mp4" poster="howto.jpg" controls playsinline muted loop preload="none"></video>
+        <details class="how-more"><summary>くわしい せつめい（文字）</summary>
         <p class="keys">
           <kbd>←</kbd><kbd>→</kbd> 移動 ／ <kbd>X</kbd> ジャンプ ／ <kbd>Space</kbd> ショット ／ <kbd>↑</kbd><kbd>↓</kbd> <b>はしごの上り下り</b> ／ <kbd>↓</kbd>+<kbd>←</kbd><kbd>→</kbd> で<b>伏せて進む</b>（低いすき間を通れる）<br>
           溜め撃ちは<b>4段階</b>（長く押すほど強い）。<b>手を離しても溜めたまま</b>なので、もう一度押したときに出る。<b>8面のカプセルで コントラ・アングルを覚えると</b>、溜め撃ちも ふつうの弾も <kbd>↑</kbd>+ショットで<b>真上</b>、<kbd>↑</kbd>+<kbd>←→</kbd>+ショットで<b>ななめ上</b>（覚えるまでは横だけ）<br>
@@ -898,6 +973,7 @@ function DMtrack(name,params){
           <kbd>Enter</kbd> か <kbd>P</kbd>（画面の右上の ‖）で<b>ポーズ</b>。ポーズ中は特殊武器を押して（十字キーでも）持ちかえられる。下の列は<b>覚えた力</b>（押すと名前）と、<b>うがい薬タンク</b>（ためておいた体力を使う。PCはポーズ中に <kbd>T</kbd>） ／ <b>「ステージえらびに もどる」</b>は2回おすと ボスをえらぶ画面へ ／ <kbd>M</kbd> 音のオン・オフ ／ スマホは下のボタンで操作<br>
           音が出ないときは右上の 🔊 を押してください
         </p>
+      </details>
       </details>
     </div>
 
@@ -1012,9 +1088,7 @@ function DMtrack(name,params){
     </div>
   </div>
 
-  <p id="tip">ボタンはスーパーファミコンと同じ並びです。Y＝ショット（長押しで溜め。離しても溜まったままで、次に押したときに発射。特殊武器は溜められない）／B＝ジャンプ（<b>3段ジャンプ</b>を覚えると、空中でもう一度Bで上へ。3回まで）／A＝スライディング（<b>覚えてから</b>）／X＝武器チェンジ。<b>▼を押しながら◀▶で伏せて進む</b>。<b>コントラ・アングルを覚えると</b>、▲を押しながらYで真上、▲＋◀▶で斜め上に撃てる（溜め撃ちも。特殊武器は最初から）。十字の▲▼で<b>はしご</b>を上り下り。<b>どのステージにも1つ、歯の妖精のカプセル</b>がかくれていて、入ると新しい力を覚えます（使い方をやってみせてくれます）。<b>エナメル缶</b>（白い歯のマークの青い缶）は4つまで持てて、ポーズ画面の「つかう」で体力が満タンに。右下の<b>「ステージえらびに もどる」</b>は2回おすとボスをえらぶ画面へ。<br>
-  スマホは横向きにすると画面が大きくなります。音が出るので外では音量にご注意ください。<br>
-  <b>開くたびに最初から</b>始まります（医院のiPadをみんなで使うため）。続きから遊びたいときは、ボス選択画面の<b>あいことば</b>6文字をひかえておいて、入れ直してください（前の4文字のあいことばも使えます）。</p>
+  <!-- 遊び方の長い説明文（#tip）は 2026-12-24 院長「ここいらない」で消した。遊び方は動画で見せる -->
 </div>
 
 <script>
@@ -1605,7 +1679,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-24 18:11";
+var BUILD_AT="2026-12-24 19:36";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -2030,7 +2104,8 @@ function audioReady(){ return !!(AC && AC.state==="running"); }
 function setMuted(v){
   muted=!!v;
   if(master) master.gain.value=muted?0:0.55;
-  /* CM動画はいつも消音（2026-12-13。曲はゲームの T_OP が鳴る） */
+  /* 🔊ボタンをCM動画にも効かせる（2026-12-24 院長「音楽も最初のやつに」＝CM動画の音にもどした） */
+  if(typeof opVidMode!=="undefined" && opVidMode && opVid && !opSoundHint) opVid.muted=muted;
   if(unlockEl){
     if(muted) unlockEl.pause();
     else { var pr=unlockEl.play(); if(pr&&pr.catch) pr.catch(function(){}); }
@@ -2851,7 +2926,10 @@ function restartMusic(){
 }
 
 function wantTrack(){
-  /* 2026-12-13 院長「オープニングも以前のものに」：CM動画は消音で映像だけ使い、曲は前の T_OP → T_TITLE に戻した（前は動画の音で "silent"） */
+  /* オープニング：CM動画のあいだは動画が自分の音を鳴らすので ゲームの曲は止める（2026-11-07 の形。12/13 に T_OP にしたが、
+     2026-12-24 院長「起動した時に作ったCM動画を流して、音楽も最初のやつにして」で CM の音にもどした）。
+     動画が読めないとき（キャンバスのオープニング）は 前のとおり T_OP → T_TITLE */
+  if(state==="opening" && typeof opVidMode!=="undefined" && opVidMode) return "silent";
   if(state==="story")  return storyTrack();      /* 物語の場面（57_story_hooks.js。中身が曲を決めなければ 曲なし） */
   if(state==="cmap")   return "silent";          /* 城の仮の地図（2026-12-08） */
   if(state==="opening") return (openT>=OP_LOGO)?"title":"op";  /* 題字で曲が変わる */
@@ -21789,7 +21867,7 @@ function drawIntro(){
      GETW_PRE〜 … 白衣が白と武器の色で点滅しはじめ、武器の色の光が体へ集まる（曲の9歩目）
      GETW_HIT   … 白フラッシュ・光の輪。白衣が武器の色に変わり、武器を構える。帯の下に武器名を1行（曲の13歩目＝一番高い音）
      〜GETW_LEN … 構えたまま静止（曲 T_CLEAR が鳴り終わるまで）→ 暗転して demo
-   文字は武器名の1行だけ。ボタンで飛ばせない。 */
+   文字は武器名の1行と、おおせんせいからの メッセージ（2026-12-24〜・getwDrawMsg）。ボタンで飛ばせない。 */
 /* T_CLEAR（bpm150・16歩）は13歩目の歌（1.8歩ぶん×1.02）で終わる。あとは歌の残響と鳴りはじめの遅れ（46_win.js WIN_TAIL） */
 function clearSongEnd(){
   var T=T_CLEAR, spb=30/T.bpm, e=0;
@@ -21801,6 +21879,40 @@ var GETW_PRE=Math.round(8*CLEAR_STEP)+3;                  /* 9歩目（+3＝鳴�
 var GETW_HIT=Math.round(12*CLEAR_STEP)+3;                 /* 13歩目の一番高い音 */
 var GETW_LEN=Math.max(GETW_HIT+60, Math.ceil((clearSongEnd()+WIN_TAIL)*60)+24);   /* 鳴り終わってから少し構えを見せる */
 var GETW_FADE=12;
+/* おおせんせいからの メッセージ（2026-12-24 院長「武器を授ける際に、おおせんせいからのメッセージ、として欲しい」）。
+   GETW_HIT の少しあとに 上に箱を出し、1字ずつ出す。読めるように 装備画面を GETW_MSG まで のばす（getwEnd）。
+   主人公が おおせんせい自身（本編 senseiOn・ゼロ ooOn）のときは出さず、長さも もとのまま。装備（53_gear.js）は GETW_LEN のまま */
+var GETW_MSG_AT=8, GETW_MSG=200, GETW_CPF=0.7;
+function getwMsgOn(){
+  if(typeof senseiOn==="function" && senseiOn()) return false;
+  if(typeof ooOn==="function" && ooOn()) return false;
+  return true;
+}
+function getwMsgText(){ return "しんちゃま、よく やったな。\nこの「"+WEAPONS[getwW].name+"」を さずけよう。"; }
+function getwEnd(){ return getwMsgOn()?Math.max(GETW_LEN,GETW_HIT+GETW_MSG):GETW_LEN; }
+function getwDrawMsg(t){
+  var k=t-GETW_HIT-GETW_MSG_AT; if(k<0) return;
+  var a=Math.min(1,k/10), bx=10, by=4, bw=W-20, bh=54;
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle="rgba(26,16,4,0.92)"; ctx.fillRect(bx,by,bw,bh);
+  ctx.strokeStyle="#ffd84a"; ctx.lineWidth=1.5; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
+  var im=(typeof BOSS_IMG!=="undefined" && BOSS_IMG)?(BOSS_IMG.sensei_stand||BOSS_IMG.oo_stand):null;
+  var tx=bx+12;
+  if(im&&im.complete&&im.naturalWidth){             /* 顔から胸まで（箱の中だけ） */
+    var sc=2, w2=im.naturalWidth*sc, h2=im.naturalHeight*sc;
+    ctx.save(); ctx.beginPath(); ctx.rect(bx+4,by+3,w2+4,bh-6); ctx.clip();
+    ctx.imageSmoothingEnabled=false; ctx.drawImage(im,bx+6,by+5,w2,h2); ctx.restore();
+    tx=bx+16+w2;
+  }
+  ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+  ctx.font='bold 10px system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
+  ctx.fillStyle="#ffd84a"; ctx.fillText("おおせんせいからの メッセージ",tx,by+15);
+  var full=getwMsgText(), n=Math.floor(Math.max(0,k-6)*GETW_CPF), rows=full.slice(0,n).split("\n");
+  ctx.font='bold 14px system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
+  ctx.fillStyle="#fff8e6";
+  for(var i=0;i<rows.length;i++) ctx.fillText(rows[i],tx,by+32+i*17);
+  ctx.restore();
+}
 var getwT=0, getwW=0, getwRing=[];
 var GETW_SC=3;                                             /* 装備画面の主人公の倍率（整数にしてドットをそろえる） */
 function getwMid(){ return getwFloor()-15*GETW_SC; }     /* 体のまん中の高さ */
@@ -21845,7 +21957,7 @@ function updateGetw(){
     }
   }
   updateParts();
-  if(getwT>=GETW_LEN) startWeaponDemo(getwW);
+  if(getwT>=getwEnd()) startWeaponDemo(getwW);
 }
 function drawGetw(){
   var t=getwT, Wp=WEAPONS[getwW], col=Wp.col;
@@ -21944,8 +22056,10 @@ function drawGetw(){
   }
 
   if(flash>0){ ctx.fillStyle="rgba(255,255,255,"+(Math.min(1,flash/18)*0.9)+")"; ctx.fillRect(0,0,W,H); }   /* 一瞬だけ強く光って引く */
-  if(t>GETW_LEN-GETW_FADE){                              /* 暗転して実演へ */
-    ctx.globalAlpha=Math.min(1,(t-(GETW_LEN-GETW_FADE))/GETW_FADE);
+  if(getwMsgOn()) getwDrawMsg(t);
+  var GE=getwEnd();
+  if(t>GE-GETW_FADE){                              /* 暗転して実演へ */
+    ctx.globalAlpha=Math.min(1,(t-(GE-GETW_FADE))/GETW_FADE);
     ctx.fillStyle="#000000"; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1;
   }
 }
@@ -22315,12 +22429,17 @@ function startOpening(silent){
   if(v){
     opVidMode=true;
     try{ v.currentTime=0; }catch(e){}
-    /* 2026-12-13 院長「オープニングも以前のものに」：動画は消音で映像だけ。曲はゲームの T_OP（20_audio.js wantTrack）。
-       iPad などで曲の自動再生が止められたら、最初のひと押しは「音を出す合図」にする（飛ばさない） */
-    v.muted=true; v.style.display="block";
-    opSoundHint=(!!silent && !audioReady() && !muted); opHintShow();
+    /* 2026-12-24 院長「起動した時に作ったCM動画を流して、音楽も最初のやつにして」：CM動画を 動画の音つきで流す（11/7 の形）。
+       音つきの自動再生を ブラウザに止められたら（iPad・はじめて開いた Chrome など）、消音で流して
+       「画面を1回押すと音が出ます」を出す。そのひと押しは 音を出すためだけに使う（飛ばさない） */
+    v.muted=muted; v.style.display="block"; opHintShow();
     var pr=v.play();
-    if(pr&&pr.catch) pr.catch(function(){ if(state==="opening"&&opVidMode) opToCanvas(); });
+    if(pr&&pr.catch) pr.catch(function(){
+      if(state!=="opening"||!opVidMode) return;
+      v.muted=true; opSoundHint=!muted; opHintShow();
+      var p2=v.play();
+      if(p2&&p2.catch) p2.catch(function(){ if(state==="opening"&&opVidMode) opToCanvas(); });
+    });
     return;
   }
   opSoundHint=(!!silent && !audioReady());
@@ -22332,6 +22451,7 @@ function skipOpening(){
   if(opVidMode){
     if(opSoundHint){
       opSoundHint=false; audioInit();
+      opVid.muted=muted; var pr=opVid.play(); if(pr&&pr.catch) pr.catch(function(){});   /* このひと押しの中で 音を出す（ブラウザの決まり） */
       opHintShow(); return;
     }
     endOpening(); return;
@@ -22342,7 +22462,7 @@ function skipOpening(){
 }
 function updateOpening(){
   openT++;
-  if(opVidMode){ if(opSoundHint && audioReady()){ opSoundHint=false; opHintShow(); } return; }   /* 動画のときは終わりを動画の ended で決める */
+  if(opVidMode) return;   /* 動画のときは終わりを動画の ended で決める。音の案内は ひと押しで引っこめる（動画の音は ゲームの音とは 別に 許可が要る） */
   /* 自動再生の許可が遅れて下りることがある。鳴り出したら案内を引っこめる */
   if(opSoundHint && audioReady()) opSoundHint=false;
   if(openT>=OP_LEN) endOpening();
@@ -23205,7 +23325,9 @@ function makeCastleCell(){
 function buildGrid(){
   var g=document.getElementById("grid");
   g.innerHTML="";
-  var lay=gridLayout();
+  var lay=gridLayout(), rowsN=3;
+  for(var r0=0;r0<lay.length;r0++) rowsN=Math.max(rowsN,lay[r0].row);
+  if(g.style && g.style.setProperty) g.style.setProperty("--rows",String(rowsN));   /* 盤の段の数（第2章が出るまで3段）。CSS が高さいっぱいに広げる（2026-12-24） */
   for(var k=0;k<lay.length;k++){
     var c=makeCell(lay[k].i,false);
     c.style.gridRow=String(lay[k].row); c.style.gridColumn=String(lay[k].col);

@@ -1605,7 +1605,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-24 17:34";
+var BUILD_AT="2026-12-24 18:11";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -4330,8 +4330,8 @@ function funDrawAssist(){
   if(document.head && document.head.appendChild) document.head.appendChild(st);
   var b=document.createElement("button");
   b.id="btn-assist"; b.type="button"; b.textContent="2P";
-  b.title="おたすけ2P：おとなが画面をタッチして手伝う";
-  if(b.setAttribute){ b.setAttribute("aria-label","おたすけ2P（おとなが画面をタッチして手伝う）"); b.setAttribute("aria-pressed","false"); }
+  b.title="おたすけ2P：おとなが がめんを タッチして てつだう";
+  if(b.setAttribute){ b.setAttribute("aria-label","おたすけ2P（おとなが がめんを タッチして てつだう）"); b.setAttribute("aria-pressed","false"); }
   if(b.addEventListener) b.addEventListener("click",function(){ audioInit(); funAssistToggle(); });
   if(pz && bar.insertBefore) bar.insertBefore(b,pz); else if(bar.appendChild) bar.appendChild(b);
   var c=document.getElementById("cv");
@@ -4733,11 +4733,19 @@ var FUN_DAY_KIND=[
   {nm:"てき とくてん 2ばい", c:"#ff9ad5"}
 ];
 function funDayNo(){ var d=new Date(); return Math.floor((d.getTime()-d.getTimezoneOffset()*60000)/86400000); }
-function funDayStageCount(){ var n=0; if(typeof FUN_BRUSH!=="undefined") for(var k in FUN_BRUSH) n++; return n; }
+/* 歯ブラシが 実際に 出る面（本編の 城の面＝9面「魔王の口腔」は 城めぐりの中だけで 遊ぶので 置かない＝funBrushData。2026-12-24） */
+function funMedalStages(){ var a=[]; if(typeof FUN_BRUSH==="undefined") return a;
+  for(var i=0;i<LEVELS.length;i++) if(FUN_BRUSH[i] && !LEVELS[i].castle) a.push(i);
+  return a; }
+/* きょうの おまけを 出す面＝面えらびで 選べる面（★を 出すため。ゼロは 最初の 6面＝02_zero.js:12 ZERO_CASTLE） */
+function funDayStages(){ var a=funMedalStages();
+  if(typeof ZERO_CASTLE!=="undefined") a=a.filter(function(i){ return i<ZERO_CASTLE; });
+  return a; }
+function funDayStageCount(){ return funDayStages().length; }
 function funDayLucky(){
-  var n=funDayStageCount(); if(!n) return {si:-1,k:0};
+  var a=funDayStages(), n=a.length; if(!n) return {si:-1,k:0};
   var d=funDayNo();
-  return {si:(d*7+3)%n, k:d%FUN_DAY_KIND.length};   /* 日ごとに面と おまけが入れかわる（クリアに要る道は変えない） */
+  return {si:a[(d*7+3)%n], k:d%FUN_DAY_KIND.length};   /* 日ごとに面と おまけが入れかわる（クリアに要る道は変えない） */
 }
 function funDayOn(k){ var L=funDayLucky(); return funBrushData()!==null && L.si===stageIdx && (k===undefined || L.k===k); }
 
@@ -4863,9 +4871,10 @@ function funCardDraw(){
   /* 右：面ごとのメダルと歯ブラシ */
   g.textAlign="left"; g.fillStyle="#1d5b7a"; g.font="bold 11px system-ui,sans-serif";
   g.fillText("めんの メダル", 236, 38);
-  var n=funDayStageCount();
-  for(i=0;i<n;i++){
-    var mx=236+(i%5)*48, my=48+Math.floor(i/5)*44, rec=FUN_REC[i];
+  var MS=funMedalStages();   /* メダルは 歯ブラシが 出る 全部の面（ゼロは 城の面・かくし面も。本編の 城の面は 出ないので 並べない） */
+  for(var j=0;j<MS.length;j++){
+    i=MS[j];
+    var mx=236+(j%5)*48, my=48+Math.floor(j/5)*44, rec=FUN_REC[i];
     g.fillStyle="#f1ead6"; g.fillRect(mx,my,44,40);
     g.fillStyle="#7a6a4a"; g.font="9px system-ui,sans-serif"; g.textAlign="left"; g.fillText((i+1)+"",mx+3,my+8);
     if(rec && rec.m){ var mc=FUN_MEDAL_COL[rec.m]; g.fillStyle=mc[2]; g.beginPath(); g.arc(mx+22,my+17,10,0,Math.PI*2); g.fill(); g.fillStyle=mc[0]; g.beginPath(); g.arc(mx+22,my+17,8,0,Math.PI*2); g.fill(); g.fillStyle=mc[1]; g.fillRect(mx+19,my+13,3,3); }
@@ -5051,7 +5060,7 @@ function funVsToggle(){
   if(!FUN_VS.on && state==="funvs"){ state="play"; }
   if(window.DMtrack) DMtrack("vs",{on:FUN_VS.on?1:0});
 }
-function funVsActive(){ return FUN_VS.on && funBrushData()!==null && !rushMode && !castleMode; }
+function funVsActive(){ return FUN_VS.on && funBrushData()!==null && !(typeof rushMode!=="undefined" && rushMode) && !(typeof castleMode!=="undefined" && castleMode); }   /* ゼロには castleMode が無い（2026-12-24） */
 /* 面を始めたとき（funRunStart から） */
 function funVsStart(){
   FUN_VS.goal=false;
@@ -5157,8 +5166,8 @@ function funVsDraw(){
   if(document.head && document.head.appendChild) document.head.appendChild(st);
   var b=document.createElement("button");
   b.id="btn-vs"; b.type="button"; b.textContent="VS";
-  b.title="こうたい たいせん：1人60秒ずつ 順番に遊んで きょりを くらべる";
-  if(b.setAttribute){ b.setAttribute("aria-label","こうたい たいせん（1人60秒ずつ順番に遊んで距離を比べる）"); b.setAttribute("aria-pressed","false"); }
+  b.title="こうたい たいせん：ひとり60びょうずつ じゅんばんに あそんで きょりを くらべる";
+  if(b.setAttribute){ b.setAttribute("aria-label","こうたい たいせん（ひとり60びょうずつ じゅんばんに あそんで きょりを くらべる）"); b.setAttribute("aria-pressed","false"); }
   if(b.addEventListener) b.addEventListener("click",function(){ audioInit(); funVsToggle(); });
   if(pz && bar.insertBefore) bar.insertBefore(b,pz); else if(bar.appendChild) bar.appendChild(b);
   var c=document.getElementById("cv");

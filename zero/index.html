@@ -410,6 +410,59 @@ function DMtrack(name,params){
     box-shadow:inset 0 0 0 2px #ffe0ee,0 0 12px rgba(255,150,200,.7);}
   .kakushi-cell canvas{width:56px;height:56px;image-rendering:pixelated;}
   .kakushi-cell .ti{font-size:9px;color:#fff0f6;}
+
+  /* ==== ボス選択を「1画面に ぜんぶ見える」形に（2026-12-24 院長「このボスキャラ表示も もっとロックマン風にして」） ====
+     前はスマホで 中身340pxのうち187pxしか見えず、下の段が切れていた（12/8 の「高さで縮めない」をやめ、画面の高さいっぱいに3段を収める）。
+     左＝説明・キャラ・かくし面／まん中＝盤（6列×3段・1マス2列ぶん）／右＝あいことば・きろくカード・タイトルへ。 */
+  #s-select.on{
+    grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);
+    grid-template-rows:auto repeat(3,minmax(0,1fr));
+    column-gap:2.4cqw;row-gap:1cqh;justify-content:stretch;align-items:center;justify-items:center;align-content:stretch;
+    padding:1.5cqh 2cqw 2.4cqh;overflow:hidden;
+    background:
+      radial-gradient(120% 90% at 50% 55%, rgba(80,170,255,.22), rgba(0,0,0,0) 60%),
+      repeating-linear-gradient(180deg, rgba(255,255,255,.06) 0 1px, rgba(0,0,0,0) 1px 3px),
+      repeating-linear-gradient(90deg, rgba(120,200,255,.07) 0 1px, rgba(0,0,0,0) 1px 24px),
+      linear-gradient(180deg,#1b5c9c,#103f73 55%,#0a2a50);
+    box-shadow:inset 0 0 0 3px #9fc8e8, inset 0 0 0 5px #234e75, inset 0 0 26px rgba(0,0,0,.55);
+  }
+  #s-select .kicker{font-size:clamp(8px,5.2cqh,20px);letter-spacing:.3em;text-shadow:2px 2px 0 #0a2440,0 0 8px rgba(120,200,255,.8);}
+  #s-select #grid{grid-column:2;grid-row:2 / 5;align-self:stretch;height:100%;width:auto;max-width:56cqw;aspect-ratio:3/3.75;
+    gap:1.4cqh;grid-template-rows:repeat(3,minmax(0,1fr));align-content:stretch;}
+  @container (max-height:300px){ #s-select #grid{aspect-ratio:3/3.4;} #s-select .cell .ti{display:none;} }
+  #s-select .cell{min-height:0;min-width:0;padding:.9cqh .9cqh 0;overflow:hidden;}
+  #s-select .cell canvas{flex:1 1 0;min-height:0;width:auto;height:auto;max-width:100%;aspect-ratio:1/1;}
+  #s-select .cell .nm{font-size:clamp(5px,2.6cqh,12px);margin-top:.3cqh;max-width:100%;overflow:hidden;}
+  #s-select .cell .ti{font-size:clamp(5px,2.1cqh,10px);white-space:nowrap;padding-bottom:.5cqh;max-width:100%;overflow:hidden;}
+  #s-select .cell .clr{font-size:clamp(7px,3cqh,13px);}
+  #s-select #chara-box{grid-column:1;grid-row:2;align-self:center;}
+  #s-select #sel-msg{grid-column:1;grid-row:3;align-self:center;text-align:center;font-size:clamp(7px,min(3.2cqh,2cqw),14px);}
+  #s-select #btn-kakushi{grid-column:1;grid-row:4;align-self:center;justify-self:center;}
+  #s-select .codebox{grid-column:3;grid-row:2;align-self:center;align-items:center;padding:.5em .6em;
+    font-size:clamp(7px,min(2.8cqh,1.9cqw),13px);}
+  #s-select .codebox *{font-size:inherit;}
+  #s-select .codenote{display:none !important;}
+  #s-select .codebox .codeline{display:flex;flex-direction:column;align-items:center;gap:.2em;margin:0 0 .4em;text-align:center;}
+  #s-select .codebox .coderow{display:flex;flex-direction:column;align-items:center;gap:.4em;}
+  #s-select .codebox input{width:100%;max-width:6em;font-size:1.2em;padding:.3em .2em;box-sizing:border-box;}
+  #s-select #btn-card{grid-column:3;grid-row:3;align-self:center;justify-self:center;margin:0;}
+  #s-select #btn-title{grid-column:3;grid-row:4;align-self:center;justify-self:center;margin:0;}
+  #s-select .codebox, #s-select #btn-card, #s-select #btn-title, #s-select #sel-msg, #s-select #chara-box{max-width:100%;min-width:0;}
+  #s-select button.go.ghost{font-size:clamp(7px,min(2.8cqh,1.9cqw),13px);padding:.7em .8em;white-space:nowrap;max-width:100%;}
+  #s-select .codebox button.go.ghost{font-size:1em;}
+  /* 全クリア後の キャラ いれかえ・かくし面の 入口も 左の列に収める */
+  #s-select .chara-h{font-size:clamp(6px,min(2.6cqh,1.7cqw),12px) !important;margin:0 0 .3em !important;text-align:center;}
+  #s-select .chara-row{justify-content:center;gap:.6em;}
+  #s-select button.chara{font-size:clamp(6px,min(2.4cqh,1.6cqw),11px) !important;padding:.3em .4em .2em !important;}
+  #s-select button.chara canvas{width:min(11cqh,7cqw) !important;height:min(11cqh,7cqw) !important;}
+  #s-select .kakushi-cell{font-size:clamp(6px,min(2.4cqh,1.6cqw),11px) !important;padding:.3em .6em .2em !important;}
+  #s-select .kakushi-cell canvas{width:min(13cqh,8cqw) !important;height:min(13cqh,8cqw) !important;}
+  #s-select .kakushi-cell .nm, #s-select .kakushi-cell .ti{font-size:inherit !important;}
+  #s-select #grid .cell:hover{outline:none;animation:selblink .36s steps(1) infinite;z-index:2;}
+  @keyframes selblink{
+    0%{box-shadow:inset 0 0 0 2px #fff, inset 0 0 0 4px #ffd447, 0 0 0 2px #ffd447, 0 0 12px rgba(255,212,71,.8);}
+    50%{box-shadow:inset 0 0 0 2px #dff0ff, inset 0 0 0 4px #234e75, 0 2px 0 #0a2440;}
+  }
   .kakushi-cell.done{filter:saturate(.6);}
   .kakushi-cell.cur{outline:3px solid #ffffff;outline-offset:2px;animation:selCur .5s steps(2) infinite;}
   #s-kend .kend-count{font-size:clamp(16px,3.4vw,26px);color:#ffe46a;font-weight:bold;margin:6px 0;text-shadow:2px 2px 0 #3a1a00;}
@@ -785,7 +838,9 @@ function DMtrack(name,params){
       gap:3px;
       height:100dvh;
       min-height:0;
-      padding:2px calc(4px + env(safe-area-inset-right)) calc(2px + env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+      /* 2026-12-24 院長「この部分が勿体無い、画面を大きくしたい、できる限り」：左右の余白を カメラのくぼみの手前まで詰める。
+         iPhone のくぼみは 端から約38pxまで・高さは まんなかだけ。安全の幅（約59px）から22px引き、ボタンは下に寄せて くぼみと重ねない */
+      padding:2px max(6px, calc(env(safe-area-inset-right) - 22px)) calc(2px + env(safe-area-inset-bottom)) max(6px, calc(env(safe-area-inset-left) - 22px));
     }
     #bar{grid-column:1/-1;grid-row:1;max-width:none;font-size:9px;}
     #stage-tag{font-size:9px;}
@@ -808,8 +863,8 @@ function DMtrack(name,params){
     #wbar .wchip{min-width:33px;font-size:7px;padding:2px 3px 3px;gap:2px;}
     #wbar .wchip .we{width:24px;height:3px;}
     #pad{display:contents;}
-    #pad>.cluster{grid-row:2;align-self:center;}
-    #app{column-gap:8px;}
+    #pad>.cluster{grid-row:2;align-self:end;}     /* 下に寄せる（親指が届きやすく、くぼみ＝まんなかの高さと重ならない） */
+    #app{column-gap:4px;}
     #pad>.dpad{grid-column:1;}
     #pad>.rside{grid-column:3;}
     #app{--bs:clamp(46px, 8.2vh, 76px);}   /* 絵をできるだけ大きく取る */
@@ -887,6 +942,14 @@ function DMtrack(name,params){
   }
   .how[open] summary{margin-bottom:6px;background:none;border:0;padding:0;}
   .how .keys{margin:0;}
+  /* 遊び方の動画（2026-12-24）：開いたら ゲーム画面いっぱい */
+  .how .how-x{display:none;margin-left:10px;color:var(--steel);font-size:.9em;}
+  .how[open]{position:absolute;inset:4px;max-height:none;z-index:8;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px 6px;overflow:auto;}
+  .how[open]>summary{align-self:stretch;text-align:center;}
+  .how[open]>summary .how-x{display:inline;}
+  .how video{display:block;width:100%;flex:1 1 auto;min-height:0;max-height:calc(100% - 44px);object-fit:contain;background:#000;border-radius:6px;}
+  .how-more{align-self:stretch;font-size:.92em;}
+  .how-more>summary{cursor:pointer;color:var(--steel);text-align:center;}
 
   /* ---- ボスを選んだ瞬間の演出 ---- */
   #pickflash{
@@ -935,8 +998,12 @@ function DMtrack(name,params){
         <button class="go" id="btn-start">Start</button>
         <button class="go ghost" id="btn-op">▶ オープニング</button>
       </div>
-      <details class="how" id="how">
-        <summary>あそびかた</summary>
+      <!-- 2026-12-24 院長「遊び方が分かりづらいから、動画にして」：開くと ゲーム画面いっぱいに 遊び方の動画（test/howto_rec.py で 本物のゲームを録画）。
+           文字の説明は「くわしい せつめい」に たたんで残す（パソコンのキー用） -->
+      <details class="how" id="how" ontoggle="var v=document.getElementById('howvid'); if(!v) return; if(this.open){ try{ v.currentTime=0; var p=v.play(); if(p&&p.catch) p.catch(function(){}); }catch(e){} } else v.pause();">
+        <summary>あそびかた<span class="how-x">とじる ✕</span></summary>
+        <video id="howvid" src="howto.mp4" poster="howto.jpg" controls playsinline muted loop preload="none"></video>
+        <details class="how-more"><summary>くわしい せつめい（文字）</summary>
         <p class="keys">
           <kbd>←</kbd><kbd>→</kbd> うごく ／ <kbd>X</kbd> ジャンプ ／ <kbd>Space</kbd> ショット ／ <kbd>↑</kbd><kbd>↓</kbd> <b>はしごを のぼる・おりる</b> ／ <kbd>↓</kbd>+<kbd>←</kbd><kbd>→</kbd> で<b>ふせて すすむ</b>（ひくい すきまを とおれる）<br>
           ためうちは<b>4だんかい</b>（ながく おすほど つよい）。<b>てを はなしても ためた まま</b>なので、もう いちど おしたときに でる。<b>5めんの カプセルで コントラ・アングルを おぼえると</b>、ためうちも ふつうの たまも <kbd>↑</kbd>+ショットで<b>まうえ</b>、<kbd>↑</kbd>+<kbd>←→</kbd>+ショットで<b>ななめうえ</b>（おぼえるまでは よこだけ）<br>
@@ -949,6 +1016,7 @@ function DMtrack(name,params){
           <kbd>Enter</kbd> か <kbd>P</kbd>（がめんの みぎうえの ‖）で<b>ポーズ</b>。ポーズちゅうは とくべつな ぶきを おして（じゅうじキーでも）もちかえられる。したの れつは<b>おぼえた ちから</b>（おすと なまえ）と、<b>うがいぐすり タンク</b>（ためておいた たいりょくを つかう。PCは ポーズちゅうに <kbd>T</kbd>） ／ <b>「ステージえらびに もどる」</b>は 2かい おすと ボスを えらぶ がめんへ ／ <kbd>M</kbd> おとの オン・オフ ／ スマホは したの ボタンで そうさ<br>
           おとが でないときは みぎうえの 🔊 を おしてね
         </p>
+      </details>
       </details>
     </div>
 
@@ -1077,9 +1145,7 @@ function DMtrack(name,params){
     </div>
   </div>
 
-  <p id="tip">ボタンは スーパーファミコンと おなじ ならびです。Y＝ショット（ながおしで ためる。はなしても ためた ままで、つぎに おしたときに でる）／B＝ジャンプ（<b>3だん ジャンプ</b>を おぼえると、くうちゅうで もう いちど Bで うえへ。3かいまで）／A＝スライディング（<b>おぼえてから</b>）／X＝ぶき チェンジ。<b>▼を おしながら ◀▶で ふせて すすむ</b>。<b>コントラ・アングルを おぼえると</b>、▲を おしながら Yで まうえ、▲＋◀▶で ななめうえに うてる（ためうちも。とくべつな ぶきは さいしょから）。じゅうじの ▲▼で<b>はしご</b>を のぼる・おりる。<b>どの ステージにも 1つ、はの ようせいの カプセル</b>が かくれていて、はいると あたらしい ちからを おぼえます（つかいかたを やってみせてくれます）。<b>エナメルかん</b>（しろい はの マークの あおい かん）は 4つまで もてて、ポーズ がめんの「つかう」で たいりょくが まんたんに。みぎしたの<b>「ステージえらびに もどる」</b>は 2かい おすと ボスを えらぶ がめんへ。<br>
-  スマホは よこむきに すると がめんが おおきく なります。おとが でるので そとでは おとの おおきさに きを つけてね。<br>
-  <b>ひらくたびに さいしょから</b> はじまります（はいしゃさんの iPadを みんなで つかうため）。つづきから あそびたいときは、ボスえらびの がめんの<b>あいことば</b> 4もじを かいておいて、いれなおしてね（「デンタルマン」の あいことばは つかえません）。</p>
+  <!-- 遊び方の長い説明文（#tip）は 2026-12-24 院長「ここいらない」「両方に実装して」で消した -->
 </div>
 
 <script>
@@ -1394,7 +1460,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-24 18:04";
+var BUILD_AT="2026-12-24 19:42";
 
 /* ===== 02_zero.js ===== */
 /* ============================ デンタルマンゼロ（入門版）の決まりごと（2026-12-08） ============================
@@ -22498,7 +22564,7 @@ function drawIntro(){
      GETW_PRE〜 … 白衣が白と武器の色で点滅しはじめ、武器の色の光が体へ集まる（曲の9歩目）
      GETW_HIT   … 白フラッシュ・光の輪。白衣が武器の色に変わり、武器を構える。帯の下に武器名を1行（曲の13歩目＝一番高い音）
      〜GETW_LEN … 構えたまま静止（曲 T_CLEAR が鳴り終わるまで）→ 暗転して demo
-   文字は武器名の1行だけ。ボタンで飛ばせない。 */
+   文字は武器名の1行と、おおせんせいからの メッセージ（2026-12-24〜・getwDrawMsg）。ボタンで飛ばせない。 */
 /* T_CLEAR（bpm150・16歩）は13歩目の歌（1.8歩ぶん×1.02）で終わる。あとは歌の残響と鳴りはじめの遅れ（46_win.js WIN_TAIL） */
 function clearSongEnd(){
   var T=T_CLEAR, spb=30/T.bpm, e=0;
@@ -22510,6 +22576,40 @@ var GETW_PRE=Math.round(8*CLEAR_STEP)+3;                  /* 9歩目（+3＝鳴�
 var GETW_HIT=Math.round(12*CLEAR_STEP)+3;                 /* 13歩目の一番高い音 */
 var GETW_LEN=Math.max(GETW_HIT+60, Math.ceil((clearSongEnd()+WIN_TAIL)*60)+24);   /* 鳴り終わってから少し構えを見せる */
 var GETW_FADE=12;
+/* おおせんせいからの メッセージ（2026-12-24 院長「武器を授ける際に、おおせんせいからのメッセージ、として欲しい」）。
+   GETW_HIT の少しあとに 上に箱を出し、1字ずつ出す。読めるように 装備画面を GETW_MSG まで のばす（getwEnd）。
+   主人公が おおせんせい自身（本編 senseiOn・ゼロ ooOn）のときは出さず、長さも もとのまま。装備（53_gear.js）は GETW_LEN のまま */
+var GETW_MSG_AT=8, GETW_MSG=200, GETW_CPF=0.7;
+function getwMsgOn(){
+  if(typeof senseiOn==="function" && senseiOn()) return false;
+  if(typeof ooOn==="function" && ooOn()) return false;
+  return true;
+}
+function getwMsgText(){ return "しんちゃま、よく やったな。\nこの「"+WEAPONS[getwW].name+"」を さずけよう。"; }
+function getwEnd(){ return getwMsgOn()?Math.max(GETW_LEN,GETW_HIT+GETW_MSG):GETW_LEN; }
+function getwDrawMsg(t){
+  var k=t-GETW_HIT-GETW_MSG_AT; if(k<0) return;
+  var a=Math.min(1,k/10), bx=10, by=4, bw=W-20, bh=54;
+  ctx.save(); ctx.globalAlpha=a;
+  ctx.fillStyle="rgba(26,16,4,0.92)"; ctx.fillRect(bx,by,bw,bh);
+  ctx.strokeStyle="#ffd84a"; ctx.lineWidth=1.5; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
+  var im=(typeof BOSS_IMG!=="undefined" && BOSS_IMG)?(BOSS_IMG.sensei_stand||BOSS_IMG.oo_stand):null;
+  var tx=bx+12;
+  if(im&&im.complete&&im.naturalWidth){             /* 顔から胸まで（箱の中だけ） */
+    var sc=2, w2=im.naturalWidth*sc, h2=im.naturalHeight*sc;
+    ctx.save(); ctx.beginPath(); ctx.rect(bx+4,by+3,w2+4,bh-6); ctx.clip();
+    ctx.imageSmoothingEnabled=false; ctx.drawImage(im,bx+6,by+5,w2,h2); ctx.restore();
+    tx=bx+16+w2;
+  }
+  ctx.textAlign="left"; ctx.textBaseline="alphabetic";
+  ctx.font='bold 10px system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
+  ctx.fillStyle="#ffd84a"; ctx.fillText("おおせんせいからの メッセージ",tx,by+15);
+  var full=getwMsgText(), n=Math.floor(Math.max(0,k-6)*GETW_CPF), rows=full.slice(0,n).split("\n");
+  ctx.font='bold 14px system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
+  ctx.fillStyle="#fff8e6";
+  for(var i=0;i<rows.length;i++) ctx.fillText(rows[i],tx,by+32+i*17);
+  ctx.restore();
+}
 var getwT=0, getwW=0, getwRing=[];
 var GETW_SC=3;                                             /* 装備画面の主人公の倍率（整数にしてドットをそろえる） */
 function getwMid(){ return getwFloor()-15*GETW_SC; }     /* 体のまん中の高さ */
@@ -22554,7 +22654,7 @@ function updateGetw(){
     }
   }
   updateParts();
-  if(getwT>=GETW_LEN) startWeaponDemo(getwW);
+  if(getwT>=getwEnd()) startWeaponDemo(getwW);
 }
 function drawGetw(){
   var t=getwT, Wp=WEAPONS[getwW], col=Wp.col;
@@ -22653,8 +22753,10 @@ function drawGetw(){
   }
 
   if(flash>0){ ctx.fillStyle="rgba(255,255,255,"+(Math.min(1,flash/18)*0.9)+")"; ctx.fillRect(0,0,W,H); }   /* 一瞬だけ強く光って引く */
-  if(t>GETW_LEN-GETW_FADE){                              /* 暗転して実演へ */
-    ctx.globalAlpha=Math.min(1,(t-(GETW_LEN-GETW_FADE))/GETW_FADE);
+  if(getwMsgOn()) getwDrawMsg(t);
+  var GE=getwEnd();
+  if(t>GE-GETW_FADE){                              /* 暗転して実演へ */
+    ctx.globalAlpha=Math.min(1,(t-(GE-GETW_FADE))/GETW_FADE);
     ctx.fillStyle="#000000"; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1;
   }
 }
@@ -23840,7 +23942,7 @@ function makeCell(i,lock,note,msg){
   if(!lock) gearWeakMark(cell,i);               /* デンタルミラー：弱点の印（53_gear.js） */
   if(!lock) funCellMark(cell,i);                /* かくし歯ブラシ3本の印・メダルの色（24_fun_brush.js） */
   else selDrawLock(cvp.getContext("2d"),mid?lv.boss:null);
-  if(done){ var ck=document.createElement("div"); ck.className="clr"; ck.textContent="クリア"; cell.appendChild(ck); }
+  /* 赤い「クリア」の札は 出さない（2026-12-24 院長「赤文字の「クリア」はいらない」）。たおしたボスは 灰色（.cell.done）で わかる */
   selCells[i]=cell;
   cell.addEventListener("click",function(){
     audioInit();

@@ -1679,7 +1679,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-24 21:17";
+var BUILD_AT="2026-12-25 00:31";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -21881,9 +21881,12 @@ var GETW_HIT=Math.round(12*CLEAR_STEP)+3;                 /* 13歩目の一番�
 var GETW_LEN=Math.max(GETW_HIT+60, Math.ceil((clearSongEnd()+WIN_TAIL)*60)+24);   /* 鳴り終わってから少し構えを見せる */
 var GETW_FADE=12;
 /* おおせんせいからの メッセージ（2026-12-24 院長「武器を授ける際に、おおせんせいからのメッセージ、として欲しい」）。
-   GETW_HIT の少しあとに 上に箱を出し、1字ずつ出す。読めるように 装備画面を GETW_MSG まで のばす（getwEnd）。
+   2026-12-25 院長「先生が亡霊みたいに現れる感じにしてほしい」：主人公の右に 光の柱が立ち、おおせんせいの まぼろし（水色・半透明・走査線・ちらつき）が
+   下から形になって現れ、上の箱で話す。話し終わると 上から光にほどけて消える（getwDrawHolo）。
+   読めるように 装備画面を GETW_MSG まで のばす（getwEnd）。
    主人公が おおせんせい自身（本編 senseiOn・ゼロ ooOn）のときは出さず、長さも もとのまま。装備（53_gear.js）は GETW_LEN のまま */
-var GETW_MSG_AT=8, GETW_MSG=200, GETW_CPF=0.7;
+var GETW_HOLO_AT=18, GETW_HOLO_IN=26, GETW_HOLO_OUT=26;   /* GETW_HIT から何フレーム後に柱が立つか・形になる長さ・消える長さ */
+var GETW_MSG_AT=GETW_HOLO_AT+GETW_HOLO_IN+4, GETW_MSG=250, GETW_CPF=0.7;
 function getwMsgOn(){
   if(typeof senseiOn==="function" && senseiOn()) return false;
   if(typeof ooOn==="function" && ooOn()) return false;
@@ -21891,26 +21894,105 @@ function getwMsgOn(){
 }
 function getwMsgText(){ return "しんちゃま、よく やったな。\nこの「"+WEAPONS[getwW].name+"」を さずけよう。"; }
 function getwEnd(){ return getwMsgOn()?Math.max(GETW_LEN,GETW_HIT+GETW_MSG):GETW_LEN; }
+function getwHoloImg(){
+  var im=(typeof BOSS_IMG!=="undefined" && BOSS_IMG)?(BOSS_IMG.sensei_stand||BOSS_IMG.oo_stand):null;
+  return (im&&im.complete&&im.naturalWidth)?im:null;
+}
+var getwHoloCv=null;
+/* まぼろしの絵：水色に染め、走査線（3ドットごとに うすく抜く・ゆっくり下へ流れる）を入れた画像を毎フレーム作る（45×90 ほどで軽い） */
+function getwHoloSprite(im,SC,t){
+  var w=im.naturalWidth*SC, h=im.naturalHeight*SC;
+  if(!getwHoloCv) getwHoloCv=document.createElement("canvas");
+  var cv=getwHoloCv; if(cv.width!==w) cv.width=w; if(cv.height!==h) cv.height=h;
+  var c=cv.getContext("2d");
+  c.setTransform(1,0,0,1,0,0); c.globalCompositeOperation="source-over"; c.globalAlpha=1;
+  c.clearRect(0,0,w,h); c.imageSmoothingEnabled=false;
+  c.drawImage(im,0,0,w,h);
+  c.globalCompositeOperation="source-atop";
+  c.globalAlpha=0.42; c.fillStyle="#4fb8ff"; c.fillRect(0,0,w,h);        /* 顔や服が分かるくらいに染める */
+  c.globalCompositeOperation="destination-out"; c.globalAlpha=0.38; c.fillStyle="#000";
+  for(var y=(Math.floor(t/3)%3); y<h; y+=3) c.fillRect(0,y,w,1);
+  c.globalCompositeOperation="source-over"; c.globalAlpha=1;
+  return cv;
+}
+var getwHoloSilCv=null;
+/* ふちどり用の影絵（濃い青）。水色の帯の上でも形が見えるように */
+function getwHoloSil(sp){
+  if(!getwHoloSilCv) getwHoloSilCv=document.createElement("canvas");
+  var cv=getwHoloSilCv; if(cv.width!==sp.width) cv.width=sp.width; if(cv.height!==sp.height) cv.height=sp.height;
+  var c=cv.getContext("2d");
+  c.globalCompositeOperation="source-over"; c.globalAlpha=1; c.clearRect(0,0,cv.width,cv.height);
+  c.drawImage(sp,0,0); c.globalCompositeOperation="source-in"; c.fillStyle="#0b3c8c"; c.fillRect(0,0,cv.width,cv.height);
+  c.globalCompositeOperation="source-over";
+  return cv;
+}
+/* 光の柱とまぼろし（帯の中・主人公の右。主人公のほうを向く） */
+function getwDrawHolo(t,bd,fy){
+  var k=t-GETW_HIT-GETW_HOLO_AT, GE=getwEnd(), kOut=t-(GE-GETW_FADE-GETW_HOLO_OUT);
+  if(k<0) return;
+  var im=getwHoloImg(), SC=GETW_SC, hx=Math.round(W/2+118), top=bd.y+3;
+  ctx.save();
+  ctx.beginPath(); ctx.rect(0,bd.y+3,W,bd.h-6); ctx.clip();
+  /* 床の光の輪（映し出す台） */
+  var base=Math.min(1,k/8)*(kOut>0?Math.max(0,1-kOut/GETW_HOLO_OUT):1);
+  ctx.globalAlpha=0.35*base+0.1*base*Math.sin(t*0.3);
+  ctx.fillStyle="#9ff4ff";
+  ctx.beginPath(); ctx.ellipse(hx,fy,26,5,0,0,Math.PI*2); ctx.fill();
+  /* 光の柱：立ち上がって太くなり、形ができると細くなって消える。消えるときも もう一度 */
+  var pw=0;
+  if(k<GETW_HOLO_IN) pw=(k<6)?k/6:Math.max(0,1-(k-6)/(GETW_HOLO_IN-6));
+  if(kOut>0) pw=Math.max(pw,(kOut<GETW_HOLO_OUT*0.5)?kOut/(GETW_HOLO_OUT*0.5):Math.max(0,2-kOut/(GETW_HOLO_OUT*0.5)));
+  if(pw>0){
+    var g=ctx.createLinearGradient(hx-30,0,hx+30,0);
+    g.addColorStop(0,"rgba(111,232,255,0)"); g.addColorStop(0.5,"rgba(220,252,255,0.9)"); g.addColorStop(1,"rgba(111,232,255,0)");
+    ctx.globalAlpha=pw; ctx.fillStyle=g;
+    ctx.fillRect(hx-30*pw,top,60*pw,fy-top+2);
+  }
+  /* まぼろし本体 */
+  if(im){
+    var sp=getwHoloSprite(im,SC,t), w=sp.width, h=sp.height;
+    var rev=(k<6)?0:Math.min(1,(k-6)/(GETW_HOLO_IN-6));      /* 下から形になる割合 */
+    if(kOut>0) rev=Math.min(rev,Math.max(0,1-kOut/GETW_HOLO_OUT));   /* 上から ほどける */
+    if(rev>0){
+      var bob=Math.round(Math.sin(t*0.08)*2)-2;                 /* ふわっと浮く */
+      var fl=0.78+0.08*Math.sin(t*0.5);                           /* ゆらぐ明るさ */
+      if((t*7)%37<3) fl=0.4;                                    /* ときどき ちらつく */
+      if(k<GETW_HOLO_IN && (k%4)<2) fl*=0.6;                     /* 現れるあいだは強く ちらつく */
+      var jx=((t*13)%53<2)?((t%2)?3:-3):0;                       /* ときどき横にぶれる */
+      var x0=hx-Math.round(w/2)+jx, y0=fy-h+bob, vis=Math.round(h*rev);
+      ctx.save();
+      ctx.beginPath(); ctx.rect(x0-4,y0+h-vis,w+8,vis); ctx.clip();
+      ctx.imageSmoothingEnabled=false;
+      var sil=getwHoloSil(sp), o=2;
+      ctx.globalAlpha=fl*0.75;
+      ctx.drawImage(sil,x0-o,y0); ctx.drawImage(sil,x0+o,y0); ctx.drawImage(sil,x0,y0-o); ctx.drawImage(sil,x0,y0+o);
+      ctx.globalAlpha=Math.min(1,fl+0.15); ctx.drawImage(sp,x0,y0);
+      ctx.globalCompositeOperation="lighter";                    /* 体のまわりの うすい光 */
+      ctx.globalAlpha=fl*0.22; ctx.drawImage(sp,x0-1,y0); ctx.drawImage(sp,x0+1,y0);
+      ctx.restore();
+      if(rev<1){                                                 /* 形になっていく境目の光る線 */
+        ctx.globalAlpha=0.9; ctx.fillStyle="#e8feff";
+        ctx.fillRect(x0-3,y0+h-vis-1,w+6,2);
+      }
+    }
+  }
+  ctx.restore();
+}
 function getwDrawMsg(t){
   var k=t-GETW_HIT-GETW_MSG_AT; if(k<0) return;
-  var a=Math.min(1,k/10), bx=10, by=4, bw=W-20, bh=54;
+  var GE=getwEnd(), kOut=t-(GE-GETW_FADE-GETW_HOLO_OUT);
+  var a=Math.min(1,k/10)*(kOut>0?Math.max(0,1-kOut/10):1), bx=10, by=4, bw=W-20, bh=54;
+  if(a<=0) return;
   ctx.save(); ctx.globalAlpha=a;
-  ctx.fillStyle="rgba(26,16,4,0.92)"; ctx.fillRect(bx,by,bw,bh);
-  ctx.strokeStyle="#ffd84a"; ctx.lineWidth=1.5; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
-  var im=(typeof BOSS_IMG!=="undefined" && BOSS_IMG)?(BOSS_IMG.sensei_stand||BOSS_IMG.oo_stand):null;
-  var tx=bx+12;
-  if(im&&im.complete&&im.naturalWidth){             /* 顔から胸まで（箱の中だけ） */
-    var sc=2, w2=im.naturalWidth*sc, h2=im.naturalHeight*sc;
-    ctx.save(); ctx.beginPath(); ctx.rect(bx+4,by+3,w2+4,bh-6); ctx.clip();
-    ctx.imageSmoothingEnabled=false; ctx.drawImage(im,bx+6,by+5,w2,h2); ctx.restore();
-    tx=bx+16+w2;
-  }
+  ctx.fillStyle="rgba(4,20,30,0.9)"; ctx.fillRect(bx,by,bw,bh);
+  ctx.strokeStyle="#6fe8ff"; ctx.lineWidth=1.5; ctx.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
+  var tx=bx+14;
   ctx.textAlign="left"; ctx.textBaseline="alphabetic";
   ctx.font='bold 10px system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
-  ctx.fillStyle="#ffd84a"; ctx.fillText("おおせんせいからの メッセージ",tx,by+15);
+  ctx.fillStyle="#9ff4ff"; ctx.fillText("おおせんせいからの メッセージ",tx,by+15);
   var full=getwMsgText(), n=Math.floor(Math.max(0,k-6)*GETW_CPF), rows=full.slice(0,n).split("\n");
   ctx.font='bold 14px system-ui, "Hiragino Kaku Gothic ProN", "Yu Gothic UI", sans-serif';
-  ctx.fillStyle="#fff8e6";
+  ctx.fillStyle="#f2feff";
   for(var i=0;i<rows.length;i++) ctx.fillText(rows[i],tx,by+32+i*17);
   ctx.restore();
 }
@@ -21956,6 +22038,12 @@ function updateGetw(){
       parts.push({x:W/2,y:getwMid(),vx:Math.cos(a2)*sp,vy:Math.sin(a2)*sp-1,life:30+Math.random()*20,
         col:(k2%3===0)?"#ffffff":col,sz:1+(Math.random()*2|0)});
     }
+  }
+  if(getwMsgOn() && typeof SFX!=="undefined"){        /* まぼろしの音（柱が立つ・ほどける）と 文字の音 */
+    var hk=t-GETW_HIT-GETW_HOLO_AT, ok=t-(getwEnd()-GETW_FADE-GETW_HOLO_OUT), mk=t-GETW_HIT-GETW_MSG_AT-6;
+    if((hk===0||ok===0) && SFX.timestop) SFX.timestop();
+    if(mk>=0 && SFX.tick){ var c0=Math.floor(mk*GETW_CPF), c1=Math.floor((mk+1)*GETW_CPF), L=getwMsgText().length;
+      if(c1>c0 && c1<=L && c1%2===0) SFX.tick(); }
   }
   updateParts();
   if(getwT>=getwEnd()) startWeaponDemo(getwW);
@@ -22022,6 +22110,7 @@ function drawGetw(){
       ctx.globalAlpha=1;
     }
   }
+  if(getwMsgOn()) getwDrawHolo(t,bd,fy);                 /* おおせんせいの まぼろし（2026-12-25） */
   /* 集まってくる光 */
   for(var i=0;i<getwRing.length;i++){
     var g=getwRing[i], e=g.k*g.k;

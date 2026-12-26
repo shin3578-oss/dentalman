@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#3a2414">
+<title>カキーン！ころころやきゅう</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="score">
+    <div class="teams">
+      <div class="team" id="t-player"><span class="tname">みんな</span><b class="runs" id="r-player">0</b></div>
+      <div class="inning" id="inning">1かい<br>おもて</div>
+      <div class="team" id="t-cpu"><b class="runs" id="r-cpu">0</b><span class="tname">ロボッツ</span></div>
+    </div>
+    <div class="count">
+      <div class="bso"><span class="lbl">B</span><i></i><i></i><i></i></div>
+      <div class="bso"><span class="lbl">S</span><i></i><i></i></div>
+      <div class="bso"><span class="lbl">O</span><i></i><i></i></div>
+      <div class="minibases" id="minibases"><i class="b2"></i><i class="b3"></i><i class="b1"></i></div>
+      <div class="who" id="who"></div>
+    </div>
+  </header>
+  <main id="stage">
+    <canvas id="board"></canvas>
+    <div id="call"><div class="text"></div><div class="sub"></div></div>
+    <div id="tip" aria-live="polite"></div>
+  </main>
+  <footer id="ctrl">
+    <div class="panel" id="p-bat">
+      <button class="big swing" id="btn-swing">うつ！</button>
+      <div class="hint">ボールが きたら おしてね（どこを おしても うてるよ）</div>
+    </div>
+    <div class="panel" id="p-pitch">
+      <div class="aimwrap">
+        <div class="aimtitle">どこに なげる？</div>
+        <div id="aim"></div>
+      </div>
+      <div class="pside">
+        <div id="types">
+          <button data-type="straight">ストレート</button>
+          <button data-type="curve">カーブ</button>
+          <button data-type="shoot">シュート</button>
+          <button data-type="slow">スロー</button>
+        </div>
+        <button class="big throw" id="btn-throw">なげる！</button>
+        <button class="big magic" id="btn-magic">まきゅう<small id="magic-left"></small></button>
+      </div>
+    </div>
+    <div class="panel" id="p-wait"><div class="waittext" id="wait-text"></div></div>
+  </footer>
+
+  <section class="screen" id="s-title">
+    <div class="logo"><span class="kaki">カキーン！</span><span class="name">ころころ<br>やきゅう</span></div>
+    <div class="ballart"></div>
+    <button class="big go" id="btn-start">あそぶ</button>
+    <div class="record" id="record"></div>
+    <button class="linkbtn" id="btn-howto">あそびかたを もういちど みる</button>
+  </section>
+
+  <section class="screen" id="s-setup">
+    <h2>だれが あそぶ？</h2>
+    <div class="seg" id="seg-n"><button data-n="1">ひとり</button><button data-n="2">ふたり</button></div>
+    <div id="players"></div>
+    <h3>なんかい まで？</h3>
+    <div class="seg" id="seg-inn"><button data-i="3">3かい</button><button data-i="6">6かい</button><button data-i="9">9かい</button></div>
+    <button class="big go" id="btn-play">はじめる！</button>
+  </section>
+
+  <section class="screen" id="s-janken">
+    <h2>じゃんけんで<br>さきに うつ チームを きめよう</h2>
+    <div class="jk-cpu"><div class="jk-lbl">ロボッツ</div><div class="hand" id="jk-cpu-hand">？</div></div>
+    <div class="jk-msg" id="jk-msg">どれを だす？</div>
+    <div class="jk-hands"><button data-h="0">✊<small>グー</small></button><button data-h="1">✌️<small>チョキ</small></button><button data-h="2">✋<small>パー</small></button></div>
+  </section>
+
+  <section class="screen" id="s-over">
+    <h2 id="over-title"></h2>
+    <table id="linescore"></table>
+    <div class="over-sub" id="over-sub"></div>
+    <button class="big go" id="btn-again">もういちど</button>
+    <button class="big back" id="btn-title">はじめの がめんへ</button>
+  </section>
+
+  <section class="screen" id="s-pause"><h2>おやすみ ちゅう</h2><button class="big go" id="btn-resume">つづける</button></section>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

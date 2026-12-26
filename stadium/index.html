@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ドリスタ">
+<meta name="theme-color" content="#14306b">
+<title>ドリームスタジアム</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<!-- タイトル -->
+<section id="title" class="screen show">
+  <div class="logo"><span class="l1">ドリーム</span><span class="l2">スタジアム</span></div>
+  <div class="col">
+    <button id="btnResume" class="big hidden">つづきから</button>
+    <button id="btnStart" class="big">はじめる</button>
+  </div>
+  <div class="note">よこむきで あそんでね</div>
+</section>
+
+<!-- メニュー -->
+<section id="menu" class="screen">
+  <h2>きょうは なにする？</h2>
+  <div class="grid">
+    <button id="mGame" class="tile t1">しあい<small>すきな チームで 1しあい</small></button>
+    <button class="tile t2 off" disabled>そだてる<small>じゅんびちゅう</small></button>
+    <button class="tile t3 off" disabled>シーズン<small>じゅんびちゅう</small></button>
+    <button class="tile t4 off" disabled>せんしゅずかん<small>じゅんびちゅう</small></button>
+    <button id="mSet" class="tile t5">せってい<small>つよさ・おと・ひきつぎ</small></button>
+  </div>
+  <div class="record" id="recordLine"></div>
+</section>
+
+<!-- しあいの準備 -->
+<section id="setup" class="screen">
+  <h2>しあいの じゅんび</h2>
+  <div class="setupRow">
+    <div class="pick"><div class="lab">じぶんの チーム</div><div id="myTeams" class="teams"></div></div>
+    <div class="vs">VS</div>
+    <div class="pick"><div class="lab">あいての チーム</div><div id="foeTeams" class="teams"></div></div>
+  </div>
+  <div class="opts">
+    <div class="opt"><span>イニング</span><div class="seg" id="segInn"><button data-v="3">3かい</button><button data-v="6">6かい</button><button data-v="9">9かい</button></div></div>
+    <div class="opt"><span>つよさ</span><div class="seg" id="segLv2"><button data-v="easy">やさしい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button></div></div>
+  </div>
+  <div class="row"><button class="back">もどる</button><button id="btnPlay" class="big">プレイボール！</button></div>
+</section>
+
+<!-- せってい -->
+<section id="settings" class="screen">
+  <h2>せってい</h2>
+  <div class="setGrid">
+    <div class="opt"><span>つよさ</span><div class="seg" id="segLv"><button data-v="easy">やさしい</button><button data-v="normal">ふつう</button><button data-v="hard">つよい</button></div></div>
+    <div class="opt"><span>うちかた</span><div class="seg" id="segSwing"><button data-v="button">うつボタン</button><button data-v="release">ゆびを はなす</button></div></div>
+    <div class="opt"><span>おと</span><div class="seg" id="segSound"><button data-v="on">あり</button><button data-v="off">なし</button></div></div>
+    <div class="opt"><span>ひきつぎ</span><div class="seg"><button id="btnExport">コードを だす</button><button id="btnImport">コードを いれる</button></div></div>
+  </div>
+  <div class="row"><button class="back">もどる</button></div>
+</section>
+
+<!-- ひきつぎ（出す） -->
+<section id="export" class="screen">
+  <h2>ひきつぎコード</h2>
+  <div class="exRow">
+    <canvas id="qr" width="220" height="220"></canvas>
+    <div class="exText">
+      <p>もう ひとつの iPhone・iPad の カメラで QRコードを よむか、下の もじを コピーして「コードを いれる」に はってね。</p>
+      <textarea id="exCode" readonly></textarea>
+      <p class="small" id="exNote"></p>
+      <div class="row"><button id="btnCopy">もじを コピー</button><button class="back">もどる</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- ひきつぎ（入れる） -->
+<section id="import" class="screen">
+  <h2>コードを いれる</h2>
+  <textarea id="imCode" placeholder="ここに ひきつぎコードを はってね"></textarea>
+  <p class="small" id="imMsg"></p>
+  <div class="row"><button class="back">もどる</button><button id="btnDoImport" class="big">とりこむ</button></div>
+</section>
+
+<!-- 試合中のボタン -->
+<div id="hud" class="hidden">
+  <button id="btnPause" class="pause" aria-label="とめる">Ⅱ</button>
+  <div id="batUI" class="hidden">
+    <button id="btnPower" class="mode">ふつう</button>
+    <button id="btnSwing" class="swing">うつ</button>
+  </div>
+  <div id="pitchUI" class="hidden">
+    <div id="pitchTypes"></div>
+    <button id="btnThrow" class="throw">なげる</button>
+  </div>
+  <div id="sideUI" class="hidden">
+    <button id="btnAuto" class="small">まもり おまかせ</button>
+    <button id="btnRelief" class="small">こうたい</button>
+  </div>
+  <div id="autoUI" class="hidden"><button id="btnAutoOff" class="small">まもりも じぶんで</button></div>
+</div>
+
+<!-- 一言の説明・確認・交代など -->
+<div id="modal" class="hidden"><div class="box"><div id="mBody"></div><div class="row" id="mBtns"></div></div></div>
+
+<!-- 試合の結果 -->
+<section id="result" class="screen">
+  <h2 id="resTitle">しあいしゅうりょう</h2>
+  <div id="resBoard"></div>
+  <div id="resStars"></div>
+  <div class="row"><button id="btnAgain" class="big">もういちど</button><button id="btnToMenu">メニューへ</button></div>
+</section>
+
+<div id="rotate"><div class="phone"></div><p>よこに してね</p></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

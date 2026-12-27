@@ -72,6 +72,17 @@ button { font: inherit; color: inherit; border: none; cursor: pointer; touch-act
 .big:disabled { filter: grayscale(.8); opacity: .55; }
 .swing { background: linear-gradient(#ff8a3d, #f05a1a); font-size: 44px; padding: 26px 10px; }
 .hint { text-align: center; margin-top: 10px; font-size: 15px; color: #6b4a2a; }
+/* 打者・投手の立つ位置を左右に動かすボタン */
+.movebar { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 10px; }
+#mv-pit { margin-top: 0; }
+.movebar .mv { width: 58px; height: 46px; border-radius: 14px; background: #2f6fdc; color: #fff; font-size: 24px; font-weight: 900; box-shadow: 0 4px 0 #1d4fa8; touch-action: manipulation; }
+.movebar .mv:active { transform: translateY(3px); box-shadow: 0 1px 0 #1d4fa8; }
+.movebar .mv:disabled { filter: grayscale(.8); opacity: .45; }
+.movebar .mvlbl { display: flex; flex-direction: column; align-items: center; font-weight: 900; font-size: 15px; color: #6b4a2a; min-width: 92px; line-height: 1.2; white-space: nowrap; }
+.movebar .mvpos { font-size: 12px; font-weight: bold; letter-spacing: 1px; color: #2f6fdc; }
+@media (orientation: landscape) and (max-height: 520px) {
+  .movebar { gap: 4px; margin-top: 6px; } .movebar .mv { width: 44px; height: 34px; font-size: 18px; } .movebar .mvlbl { font-size: 11px; min-width: 0; } #mv-pit { gap: 2px; } #mv-pit .mv { width: 38px; }
+}
 #p-pitch.on { display: flex; gap: 10px; align-items: stretch; }
 .aimwrap { flex: 0 0 auto; }
 .aimwrap { --c: 32px; --g: 3px; --p: 6px; --bw: 22px; display: flex; flex-direction: column; align-items: center; }

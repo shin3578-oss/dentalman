@@ -37,7 +37,7 @@ function show(name) {
 function showTitle() {
   const r = store.get('yb_record', { win: 0, lose: 0, draw: 0, hr: 0 });
   $('#record').textContent = (r.win + r.lose + r.draw) ? `これまで：${r.win}かち ${r.lose}まけ ${r.draw}ひきわけ ／ ホームラン ${r.hr}ぽん` : '';
-  show('title');
+  show('title'); audio.music('opening');   // オープニングの曲（iPhoneは最初にさわった時から鳴る）
 }
 $('#btn-howto').addEventListener('click', () => {
   audio.unlock(); audio.sfx('tap');
@@ -49,7 +49,7 @@ $('#btn-start').addEventListener('click', () => { audio.unlock(); audio.sfx('tap
 
 // ── だれがあそぶ？ ──
 function showSetup() {
-  renderSetup(); show('setup');
+  renderSetup(); show('setup'); audio.music('opening');
 }
 function renderSetup() {
   $$('#seg-n button').forEach(b => b.classList.toggle('sel', +b.dataset.n === settings.n));
@@ -83,7 +83,7 @@ let jkRng = makeRng(Date.now() % 100000);
 function showJanken() {
   $('#jk-cpu-hand').textContent = '？'; $('#jk-msg').textContent = 'どれを だす？';
   $$('.jk-hands button').forEach(b => { b.disabled = false; });
-  show('janken');
+  show('janken'); audio.music('opening');
 }
 $$('.jk-hands button').forEach(b => b.addEventListener('click', () => {
   audio.unlock();

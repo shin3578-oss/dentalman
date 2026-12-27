@@ -10,6 +10,17 @@ export const PHYS = {
 const AIR_DRAG = 0.15;         // 空中の減速（1秒あたりの割合）
 const MAX_SUB = 1 / 960;
 
+// 位置で決まる -1〜1 の値（盤のでこぼこ。乱数ではないので同じ打球なら同じ結果）
+export function bumpAngle(x, y) {
+  const v = Math.sin(Math.floor(x / 9) * 12.9898 + Math.floor(y / 9) * 78.233) * 43758.5453;
+  return (v - Math.floor(v)) * 2 - 1;
+}
+function turn(b, rad) {
+  if (!rad) return;
+  const c = Math.cos(rad), s = Math.sin(rad), vx = b.vx;
+  b.vx = vx * c - b.vy * s; b.vy = vx * s + b.vy * c;
+}
+
 export function makeBall(x, y, vx, vy, z = 0, vz = 0) {
   return { x, y, z, vx, vy, vz, stopped: false, inHole: null, gone: false, bounced: false, t: 0 };
 }
@@ -44,6 +55,7 @@ function subStep(b, w, h, events) {
         b.bounced = true;
         b.vz = impact * 0.45;
         const f = 0.82; b.vx *= f; b.vy *= f;   // 着地で少し勢いを失う
+        turn(b, bumpAngle(b.x, b.y) * (w.bounceJitter || 0));   // 盤のでこぼこで向きが少し変わる
         if (b.vz < 60) b.vz = 0;
       } else { b.vz = 0; if (impact > 0) b.bounced = true; }
     }
@@ -56,6 +68,10 @@ function subStep(b, w, h, events) {
     }
     const s = Math.hypot(b.vx, b.vy);
     if (s < STOP_SPEED && !tilted) { b.vx = 0; b.vy = 0; b.stopped = true; events.push({ type: 'stop', id: null, speed: 0 }); return; }
+    if (w.rough) {
+      const r0 = Math.hypot(b.x, b.y), r1 = Math.hypot(b.x + b.vx * h, b.y + b.vy * h);
+      for (const R of w.rough) if (r0 < R && r1 >= R) turn(b, bumpAngle(b.x + R, b.y) * w.roughJitter);
+    }
     const rd = w.rollDecelAt ? w.rollDecelAt(b.x, b.y) : w.rollDecel;
     const ns = Math.max(0, s - rd * h);
     b.vx *= ns / s; b.vy *= ns / s;
@@ -64,7 +80,7 @@ function subStep(b, w, h, events) {
       const dx = o.x - b.x, dy = o.y - b.y, d = Math.hypot(dx, dy);
       if (d < o.r + BALL_R && d > 0.001) {
         const sp = Math.hypot(b.vx, b.vy);
-        if (d < o.r - BALL_R * 0.3 && sp < PHYS.holeFall) {
+        if (d < o.r - BALL_R * 0.3 && sp < (o.fall || PHYS.holeFall)) {
           b.inHole = o.id; b.x = o.x; b.y = o.y; b.vx = b.vy = 0;
           events.push({ type: 'hole', id: o.id, speed: sp });
           return;
@@ -74,7 +90,7 @@ function subStep(b, w, h, events) {
       // 穴のまわりの浅いくぼみ：ゆっくりの球を穴へ寄せる
       if (o.basin && d < o.r + o.basin && d > 0.001) {
         const sp = Math.hypot(b.vx, b.vy);
-        if (sp < PHYS.holeFall) { b.vx += dx / d * PHYS.basinPull * h; b.vy += dy / d * PHYS.basinPull * h; }
+        if (sp < (o.fall || PHYS.holeFall)) { const k = (o.pull || PHYS.basinPull) * h; b.vx += dx / d * k; b.vy += dy / d * k; }
       }
     }
     // フェンスぞいのポケット

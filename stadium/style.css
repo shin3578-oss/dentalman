@@ -27,8 +27,8 @@ h2 { margin: 0; font-size: clamp(20px, 6vh, 40px); text-shadow: 0 3px 0 rgba(0,0
 .record { font-size: clamp(13px, 3.4vh, 20px); opacity: .9; }
 .setupRow { display: flex; align-items: center; gap: 14px; }
 .pick .lab { text-align: center; margin-bottom: 6px; font-weight: 800; font-size: clamp(13px, 3.4vh, 20px); }
-.teams { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-.teams button { width: clamp(84px, 14vw, 150px); min-height: 48px; padding: 6px 4px; border-radius: 12px; font-size: clamp(12px, 3.2vh, 18px); font-weight: 800; background: rgba(255,255,255,.12); border: 3px solid transparent; line-height: 1.15; }
+.teams { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.teams button { width: clamp(54px, 8.4vw, 104px); min-height: 48px; padding: 4px 2px; display: flex; flex-direction: column; align-items: center; gap: 2px; border-radius: 12px; font-size: clamp(12px, 3.2vh, 18px); font-weight: 800; background: rgba(255,255,255,.12); border: 3px solid transparent; line-height: 1.15; }
 .teams button .dot { display: inline-block; width: .9em; height: .9em; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
 .teams button.sel { border-color: #ffd84a; background: rgba(255,216,74,.25); }
 .teams button:disabled { opacity: .3; }
@@ -83,3 +83,27 @@ textarea { width: min(80vw, 640px); height: 22vh; font-size: 13px; border-radius
 @keyframes rot { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
 @media (orientation: portrait) { #rotate { display: flex; } }
 @media (prefers-reduced-motion: reduce) { #rotate .phone { animation: none; transform: rotate(-90deg); } }
+
+/* 旗と名簿 */
+.teams button canvas, .rTabs button canvas { width: 22px; height: 32px; }
+.see { margin-left: 6px; min-height: 34px; padding: 0 10px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: .8em; font-weight: 800; }
+#roster { justify-content: flex-start; gap: 1vh; }
+.rTabs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.rTabs button { min-height: 46px; min-width: 70px; padding: 2px 8px; border-radius: 12px; background: rgba(255,255,255,.12); border: 3px solid transparent; display: flex; align-items: center; gap: 4px; font-weight: 800; font-size: clamp(12px, 3.2vh, 17px); }
+.rTabs button.sel { border-color: #ffd84a; background: rgba(255,216,74,.25); }
+.rHead { font-weight: 800; font-size: clamp(13px, 3.4vh, 18px); text-align: center; }
+.rList { flex: 1; min-height: 0; width: min(98vw, 1100px); overflow-y: auto; -webkit-overflow-scrolling: touch; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46vw, 250px), 1fr)); gap: 8px; padding: 2px; touch-action: pan-y; align-content: start; }
+.card { display: flex; gap: 8px; align-items: center; background: rgba(0,0,0,.28); border-radius: 12px; padding: 6px; border: 2px solid transparent; }
+.card.ace { border-color: #ffd84a; }
+.card canvas { width: 64px; height: 64px; border-radius: 8px; flex: none; }
+.card .ci { min-width: 0; line-height: 1.25; }
+.card .nm { font-weight: 900; font-size: 16px; }
+.card .ym, .card .rl { font-size: 11px; opacity: .85; }
+.card .tp { font-size: 12px; color: #ffd84a; font-weight: 800; }
+.card .sr { font-size: 12px; }
+
+/* 背の低い画面（iPhone 横）：旗をボタンの横に置いて段を低くする */
+@media (max-height: 460px) {
+  .teams button { flex-direction: row; justify-content: center; min-height: 44px; font-size: 11.5px; gap: 1px; white-space: nowrap; letter-spacing: -0.06em; }
+  .teams button canvas { width: 16px; height: 24px; }
+}

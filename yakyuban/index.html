@@ -34,6 +34,7 @@
   <footer id="ctrl">
     <div class="panel" id="p-bat">
       <button class="big swing" id="btn-swing">うつ！</button>
+      <div class="movebar" id="mv-bat"><button class="mv" data-d="-1" aria-label="ひだりへ">◀</button><span class="mvlbl">たつ ばしょ<small class="mvpos"></small></span><button class="mv" data-d="1" aria-label="みぎへ">▶</button></div>
       <div class="hint">ボールが きたら おしてね（どこを おしても うてるよ）</div>
     </div>
     <div class="panel" id="p-pitch">
@@ -59,6 +60,7 @@
         <svg class="aimplate" viewBox="0 0 44 16" aria-hidden="true"><polygon points="2,2 42,2 42,8 22,15 2,8" fill="#fff" stroke="#b9a27c" stroke-width="1.5"/></svg>
       </div>
       <div class="pside">
+        <div class="movebar" id="mv-pit"><button class="mv" data-d="-1" aria-label="ひだりへ">◀</button><span class="mvlbl">ばしょ<small class="mvpos"></small></span><button class="mv" data-d="1" aria-label="みぎへ">▶</button></div>
         <div id="types">
           <button data-type="straight"><svg class="ico" viewBox="0 0 24 32" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="23" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><polygon points="12,30 7,22 17,22" fill="currentColor"/></svg><span class="tt"><span class="tn">ストレート</span><span class="ts">まっすぐ はやい</span></span></button>
           <button data-type="curve"><svg class="ico" viewBox="0 0 24 32" aria-hidden="true"><path d="M7 3 C7 17 8 21 14 25" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><polygon points="19.5,28.5 11.6,28 15.8,21" fill="currentColor"/></svg><span class="tt"><span class="tn">カーブ</span><span class="ts">みぎへ まがる</span></span></button>

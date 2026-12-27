@@ -5,11 +5,15 @@
 import { makeRng } from './rng.js';
 import { makeBall, stepBall } from './physics.js';
 import { BOARD, makeWorld, makeJudge } from './board.js';
-import { pitchPath, makePitch, stepPitch, isStrikeZone } from './pitch.js';
-import { makeBat, resetBat, swing, stepPlay, stepBat, BAT } from './bat.js';
+import { pitchPath, makePitch, stepPitch, isStrikeZone, SWEET_X } from './pitch.js';
+import { makeBat, resetBat, swing, stepPlay, stepBat, BAT, BOX } from './bat.js';
 import { newGame, applyPitchResult, battingSide } from './rules.js';
 import { CPU_PITCH, PLAYER_PITCH, cpuChoosePitch, cpuBatDecide } from './ai.js';
 
+// 投手がプレートの上で動ける左右の幅
+export const MOUND = { min: -36, max: 36, step: 12 };
+const CPU_PIT_X = { easy: [0], normal: [-24, -12, 0, 0, 12, 24], hard: [-36, -24, -12, 0, 12, 24, 36] };
+const CPU_BAT_X = [-8, -4, 0, 0, 4, 8];
 export const MAGIC_WINDOW = 0.35;      // まきゅうで床が下がっている時間（秒）
 export const TIMES = {
   intro: 1.3, windup: 0.9, callShort: 0.9, callHit: 1.7, callHR: 2.6, change: 1.9, runPerBase: 0.3,
@@ -46,6 +50,9 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
     cpuMagicUsed: players.map(() => 0),                          // こちらの打つ人ごと
     magicT: null, cpuSwingAt: null, cpuMagicAt: null,
     call: null, runners: [], runT: 0, result: null,
+    batX: 0, pitX: 0,            // こちらの打者・投手の立つ位置（打者ごと・投手ごとではなく、みんなで共通。試合のあいだ残る）
+    cpuBatX: 0, curPitX: 0,      // コンピューターの打者の位置／いま投げている投手の位置（絵に使う）
+    posRng: makeRng(seed * 31 + 7),   // 立つ位置だけの乱数（試合の乱数の並びを変えないため別にする）
     auto: false, demo: false, demoCued: false, timeScale: 1, acc: 0,
     on(fn) { listeners.push(fn); },
   };
@@ -60,8 +67,14 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
 
   function setPhase(p) { g.phase = p; g.t = 0; emit('phase', { phase: p }); }
 
+  // 打者・投手の立つ位置を、いまの攻守に合わせる
+  function syncStance() {
+    if (side() === 'player') { g.bat.ox = g.batX; }
+    else { g.bat.ox = g.cpuBatX; g.curPitX = g.pitX; }
+  }
   function startIntro() {
-    resetBat(g.bat); g.pitch = null; g.ball = null; g.hit = null; g.magicT = null;
+    if (side() === 'cpu') g.cpuBatX = g.posRng.pick(CPU_BAT_X);
+    resetBat(g.bat); syncStance(); g.pitch = null; g.ball = null; g.hit = null; g.magicT = null;
     setPhase('intro');
     const p = g.person();
     const text = side() === 'player' ? `${p.name} の ばん！` : `${p.name} が なげるよ！`;
@@ -70,7 +83,7 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
   }
 
   function nextPitch() {
-    resetBat(g.bat); g.pitch = null; g.ball = null; g.hit = null; g.magicT = null;
+    resetBat(g.bat); syncStance(); g.pitch = null; g.ball = null; g.hit = null; g.magicT = null;
     if (side() === 'player') startWindup();
     else setPhase('aim');
   }
@@ -87,7 +100,9 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
       const lv = g.batterPerson().level, cfg = CPU_PITCH[lv];
       const left = cfg.magic - g.cpuMagicUsed[g.rs.batterIdx];
       const ch = g.demo ? { type: 'straight', col: 0, row: 0, magic: false } : cpuChoosePitch(g.rs, lv, rng, left);
-      g.pitch = makePitch({ type: ch.type, col: ch.col, row: ch.row, speedBase: cfg.speedBase, breakAccel: cfg.breakAccel, aimSd: cfg.aimSd, rng, assist: cfg.assist });
+      g.curPitX = g.demo ? 0 : g.posRng.pick(CPU_PIT_X[lv]);
+      g.pitch = makePitch({ type: ch.type, col: ch.col, row: ch.row, speedBase: cfg.speedBase, breakAccel: cfg.breakAccel, aimSd: cfg.aimSd, rng, assist: cfg.assist, relX: g.curPitX });
+      g.pitch.sweetX = SWEET_X + g.batX;   // やさしい：球をバットの芯へ寄せる（打者が動けば寄せる先も動く）
       if (ch.magic) {
         // 床の上を通らない球（コースの外れ・大きな曲がり）では使わない：写しで先に転がして確かめる
         const at = (BOARD.magicFloor.y - 40 - BOARD.pitcherRelease.y) / g.pitch.ball.vy;
@@ -101,7 +116,8 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
     } else {
       const lv = g.pitcherPerson().level, pc = PLAYER_PITCH[lv];
       const c = g.choice;
-      g.pitch = makePitch({ type: c.type, col: c.col, row: c.row, speedBase: pc.speedBase, breakAccel: pc.breakAccel, aimSd: pc.aimSd, rng });
+      g.curPitX = g.pitX;
+      g.pitch = makePitch({ type: c.type, col: c.col, row: c.row, speedBase: pc.speedBase, breakAccel: pc.breakAccel, aimSd: pc.aimSd, rng, relX: g.pitX });
       const d = cpuBatDecide(g.rs, g.pitch, lv, rng);
       g.cpuSwingAt = d.swing ? idealPress(g.pitch) + d.timingErr : null;
     }
@@ -245,10 +261,29 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
   g.previewPath = () => {
     if (g.phase !== 'aim' || side() !== 'cpu') return null;
     const pc = PLAYER_PITCH[g.pitcherPerson().level], c = g.choice;
-    const key = `${c.type}|${c.col}|${c.row}|${pc.speedBase}|${pc.breakAccel}`;
+    const key = `${c.type}|${c.col}|${c.row}|${pc.speedBase}|${pc.breakAccel}|${g.pitX}`;
     if (g._pv && g._pv.key === key) return g._pv.pts;
-    g._pv = { key, pts: pitchPath({ type: c.type, col: c.col, row: c.row, speedBase: pc.speedBase, breakAccel: pc.breakAccel }) };
+    g._pv = { key, pts: pitchPath({ type: c.type, col: c.col, row: c.row, speedBase: pc.speedBase, breakAccel: pc.breakAccel, relX: g.pitX }) };
     return g._pv.pts;
+  };
+  // 打者を左右に動かす（dir -1＝左・+1＝右）。ふる前ならいつでも
+  g.canMoveBatter = () => side() === 'player' && ['intro', 'windup', 'pitch'].includes(g.phase) && !g.bat.swung && !g.auto && !g.demo;
+  g.moveBatter = (dir) => {
+    if (!g.canMoveBatter()) return false;
+    const x = Math.max(BOX.min, Math.min(BOX.max, g.batX + dir * BOX.step));
+    if (x === g.batX) return false;
+    g.batX = x; g.bat.ox = x;
+    if (g.pitch) g.pitch.sweetX = SWEET_X + x;
+    return true;
+  };
+  // 投手を左右に動かす。「どこに なげる？」の間だけ
+  g.canMovePitcher = () => side() === 'cpu' && g.phase === 'aim';
+  g.movePitcher = (dir) => {
+    if (!g.canMovePitcher()) return false;
+    const x = Math.max(MOUND.min, Math.min(MOUND.max, g.pitX + dir * MOUND.step));
+    if (x === g.pitX) return false;
+    g.pitX = x; g.curPitX = x;
+    return true;
   };
   g.throwPitch = () => {
     if (g.phase !== 'aim') return false;

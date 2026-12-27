@@ -5,7 +5,7 @@
 import { makeRng } from './rng.js';
 import { makeBall, stepBall } from './physics.js';
 import { BOARD, makeWorld, makeJudge } from './board.js';
-import { makePitch, stepPitch, isStrikeZone } from './pitch.js';
+import { pitchPath, makePitch, stepPitch, isStrikeZone } from './pitch.js';
 import { makeBat, resetBat, swing, stepPlay, stepBat, BAT } from './bat.js';
 import { newGame, applyPitchResult, battingSide } from './rules.js';
 import { CPU_PITCH, PLAYER_PITCH, cpuChoosePitch, cpuBatDecide } from './ai.js';
@@ -241,6 +241,15 @@ export function createGame({ seed = 1, innings = 3, playerTop = true, players = 
   };
   g.setCourse = (col, row) => { g.choice.col = col; g.choice.row = row; };
   g.setType = (type) => { g.choice.type = type; };
+  // こちらが投げる番の「どこに なげる？」の間だけ、ねらった通りの道を返す（盤に点線で出す）
+  g.previewPath = () => {
+    if (g.phase !== 'aim' || side() !== 'cpu') return null;
+    const pc = PLAYER_PITCH[g.pitcherPerson().level], c = g.choice;
+    const key = `${c.type}|${c.col}|${c.row}|${pc.speedBase}|${pc.breakAccel}`;
+    if (g._pv && g._pv.key === key) return g._pv.pts;
+    g._pv = { key, pts: pitchPath({ type: c.type, col: c.col, row: c.row, speedBase: pc.speedBase, breakAccel: pc.breakAccel }) };
+    return g._pv.pts;
+  };
   g.throwPitch = () => {
     if (g.phase !== 'aim') return false;
     startWindup(); return true;

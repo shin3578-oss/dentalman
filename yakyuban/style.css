@@ -74,26 +74,52 @@ button { font: inherit; color: inherit; border: none; cursor: pointer; touch-act
 .hint { text-align: center; margin-top: 10px; font-size: 15px; color: #6b4a2a; }
 #p-pitch.on { display: flex; gap: 10px; align-items: stretch; }
 .aimwrap { flex: 0 0 auto; }
-.aimtitle { font-size: 14px; font-weight: bold; text-align: center; margin-bottom: 4px; color: #6b4a2a; }
-#aim { display: grid; grid-template-columns: repeat(5, 40px); grid-template-rows: repeat(5, 40px); gap: 3px; padding: 6px; background: #e7d3ad; border-radius: 12px; }
-#aim button { border-radius: 7px; background: #cbb38a; }
-#aim button.zone { background: #fff8e8; box-shadow: inset 0 0 0 2px #d9b27a; }
-#aim button.sel { background: #2f6fdc; box-shadow: 0 0 0 3px #ffe066; }
-#aim button.sel.ballsel { background: #8c8c96; }
+.aimwrap { --c: 32px; --g: 3px; --p: 6px; --bw: 22px; display: flex; flex-direction: column; align-items: center; }
+.aimtitle { font-size: 14px; font-weight: bold; text-align: center; color: #6b4a2a; line-height: 1.15; margin-bottom: 12px; }
+.aimtitle small { display: block; font-size: 11px; font-weight: bold; color: #9a7a55; }
+/* キャッチャーから見たコースの枠：左にバッター、下にホームベース、赤い太枠＝ストライク、点線＝ボール */
+.aimstage { display: flex; align-items: flex-end; }
+.aimbatter { width: var(--bw); height: calc(var(--c) * 4 + var(--g) * 4); flex: 0 0 auto; margin-bottom: calc(var(--p) + var(--c) * 0.55); }
+.aimbox { position: relative; }
+#aim { display: grid; grid-template-columns: repeat(5, var(--c)); grid-template-rows: repeat(5, var(--c)); gap: var(--g); padding: var(--p);
+  background: #efe4cf; border: 2px dashed #a8987c; border-radius: 12px; }
+#aim button { border-radius: 7px; background: #d9cdb6 center / 72% no-repeat; }
+#aim button.zone { background-color: #fffdf5; }
+#aim button.sel { background-color: #2f6fdc; box-shadow: 0 0 0 3px #ffe066;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Ccircle cx='10' cy='10' r='8.5' fill='%23fff' stroke='%23b8b0a0' stroke-width='1'/%3E%3Cpath d='M5.2 4.3c1.8 3.4 1.8 8 0 11.4M14.8 4.3c-1.8 3.4-1.8 8 0 11.4' fill='none' stroke='%23e0463a' stroke-width='1.3' stroke-dasharray='1.6 1.2'/%3E%3C/svg%3E"); }
+#aim button.sel.ballsel { background-color: #8c8c96; }
+.zoneframe { position: absolute; pointer-events: none; border: 4px solid #e0463a; border-radius: 9px;
+  left: calc(2px + var(--p) + var(--c) + var(--g) / 2 - 4px); top: calc(2px + var(--p) + var(--c) + var(--g) / 2 - 4px);
+  width: calc(var(--c) * 3 + var(--g) * 3 + 8px); height: calc(var(--c) * 3 + var(--g) * 3 + 8px); box-sizing: border-box; }
+.tag { position: absolute; pointer-events: none; font-size: 11px; font-weight: 900; line-height: 1; padding: 2px 6px; border-radius: 8px; white-space: nowrap; }
+.tag-strike { left: 50%; top: -11px; transform: translateX(-50%); background: #e0463a; color: #fff; }
+.tag-ball { left: 8px; top: -8px; background: #8c8c96; color: #fff; }
+.aimplate { width: calc(var(--c) * 1.15); height: auto; margin-top: 3px; }
 .pside { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 #types { display: grid; grid-template-columns: 1fr; gap: 5px; }
-@media (orientation: landscape) { #types { grid-template-columns: 1fr 1fr; } #aim { grid-template-columns: repeat(5, 48px); grid-template-rows: repeat(5, 48px); } #p-pitch.on { flex-direction: column; align-items: center; } .pside { width: 100%; } }
-#types button { border-radius: 12px; background: #fff; padding: 8px 2px; font-size: 17px; font-weight: bold; box-shadow: 0 3px 0 #d0b78f; }
+@media (orientation: landscape) { #types { grid-template-columns: 1fr 1fr; } .aimwrap { --c: 46px; --bw: 32px; } #p-pitch.on { flex-direction: column; align-items: center; } .pside { width: 100%; } }
+#types button { border-radius: 12px; background: #fff; padding: 6px 6px; font-weight: bold; box-shadow: 0 3px 0 #d0b78f;
+  display: flex; align-items: center; gap: 5px; text-align: left; color: #3a2a1a; }
+#types .ico { width: 22px; height: 30px; flex: 0 0 auto; color: #2f6fdc; }
+#types .tt { display: flex; flex-direction: column; min-width: 0; line-height: 1.15; }
+#types .tn { font-size: 16px; }
+#types .ts { font-size: 11px; color: #8a6a45; white-space: nowrap; }
+#types button.sel .ico, #types button.sel .ts { color: #fff; }
+.ico-m { display: block; width: 26px; height: 26px; margin: 0 auto 2px; }
+#btn-magic { white-space: nowrap; }
 #types button.sel { background: #2f6fdc; color: #fff; box-shadow: 0 3px 0 #1d4fa8; }
-.throw { background: linear-gradient(#4d8ff0, #2f6fdc); font-size: 28px; flex: 1; }
+.throw { background: linear-gradient(#4d8ff0, #2f6fdc); font-size: 26px; flex: 1; white-space: nowrap; }
+@media (orientation: landscape) { .throw { font-size: 28px; } }
 .magic { background: linear-gradient(#8f5cf0, #5a2fc4); font-size: 26px; flex: 1; display: none; }
 .magic small { display: block; font-size: 15px; font-weight: bold; }
 @media (orientation: landscape) and (max-height: 520px) {
   #ctrl { padding: 6px 8px; }
   #p-pitch.on { flex-direction: row; align-items: center; }
-  #aim { grid-template-columns: repeat(5, 30px); grid-template-rows: repeat(5, 30px); gap: 2px; padding: 4px; }
-  .aimtitle { font-size: 13px; margin-bottom: 2px; }
-  #types { grid-template-columns: 1fr; gap: 4px; } #types button { padding: 5px 2px; font-size: 14px; }
+  .aimwrap { --c: 26px; --g: 2px; --p: 4px; --bw: 18px; }
+  .aimtitle { font-size: 12px; margin-bottom: 9px; } .aimtitle small { font-size: 10px; }
+  .aimplate { margin-top: 1px; }
+  #types { grid-template-columns: 1fr; gap: 4px; } #types button { padding: 3px 4px; } #types .ico { width: 16px; height: 22px; }
+  #types .tn { font-size: 13px; } #types .ts { font-size: 10px; }
   #p-pitch .big { padding: 8px 4px; font-size: 20px; }
   #btn-swing { padding: 18px 8px; }
 }

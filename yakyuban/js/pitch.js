@@ -63,3 +63,16 @@ export function isStrikeZone(p) {
   if (p.vanished || p.plateX === null) return false;
   return Math.abs(p.plateX) <= ZONE_HALF && Math.abs(p.rowF) <= 1.5;
 }
+
+// 投げる前に盤に出す「ボールの通り道」。狙いのずれは入れない（ねらった通りの道）
+export function pitchPath({ type = 'straight', col = 0, row = 0, speedBase = 420, breakAccel = 900 }) {
+  const p = makePitch({ type, col, row, speedBase, breakAccel, aimSd: 0 });
+  const pts = [{ x: p.ball.x, y: p.ball.y }];
+  const dt = 1 / 120;
+  for (let i = 0; i < 600 && p.ball.y < 0; i++) {
+    stepPitch(p, dt);
+    pts.push({ x: p.ball.x, y: Math.min(0, p.ball.y) });
+  }
+  if (p.plateX !== null) pts[pts.length - 1] = { x: p.plateX, y: 0 };
+  return pts;
+}

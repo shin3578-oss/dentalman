@@ -238,6 +238,26 @@ export function createRenderer(canvas) {
       ctx.fillStyle = `rgba(10,5,20,${0.85 * u})`;
       ctx.beginPath(); polyOnGround(ctx, [{ x: F.x, y: F.y }, { x: F.x + F.w, y: F.y }, { x: F.x + F.w, y: F.y + F.h }, { x: F.x, y: F.y + F.h }]); ctx.fill();
     }
+    // 投げる前：ねらった通りのボールの道（点線と矢じり）
+    const pv = g.previewPath ? g.previewPath() : null;
+    if (pv && pv.length > 2) {
+      const sp = pv.map(q => proj(q.x, q.y));
+      ctx.save();
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = 5.5; ctx.setLineDash([]);
+      ctx.beginPath(); sp.forEach((q, i) => (i ? ctx.lineTo(q.X, q.Y + 1) : ctx.moveTo(q.X, q.Y + 1))); ctx.stroke();
+      ctx.strokeStyle = '#ffe066'; ctx.lineWidth = 3.5; ctx.setLineDash([7, 6]);
+      ctx.beginPath(); sp.forEach((q, i) => (i ? ctx.lineTo(q.X, q.Y) : ctx.moveTo(q.X, q.Y))); ctx.stroke();
+      ctx.setLineDash([]);
+      const e = sp[sp.length - 1], d = sp[Math.max(0, sp.length - 6)];
+      const ang = Math.atan2(e.Y - d.Y, e.X - d.X);
+      ctx.fillStyle = '#ffe066';
+      ctx.beginPath(); ctx.moveTo(e.X + Math.cos(ang) * 9, e.Y + Math.sin(ang) * 9);
+      ctx.lineTo(e.X + Math.cos(ang + 2.4) * 9, e.Y + Math.sin(ang + 2.4) * 9);
+      ctx.lineTo(e.X + Math.cos(ang - 2.4) * 9, e.Y + Math.sin(ang - 2.4) * 9);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
     // 野手（投手以外）
     for (const f of BOARD.fielders) {
       if (f.pos === 'P') continue;

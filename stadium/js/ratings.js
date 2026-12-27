@@ -27,3 +27,9 @@ export const has = (p, id) => !!(p && p.skills && p.skills.includes(id));
 export const PITCH_NAMES = { straight: 'ストレート', slider: 'スライダー', curve: 'カーブ', fork: 'フォーク', sinker: 'シンカー', shoot: 'シュート', change: 'チェンジアップ' };
 export const POS_NAMES = { C: 'キャッチャー', '1B': 'ファースト', '2B': 'セカンド', '3B': 'サード', SS: 'ショート', LF: 'レフト', CF: 'センター', RF: 'ライト', P: 'ピッチャー' };
 export const POS_SHORT = { C: '捕', '1B': '一', '2B': '二', '3B': '三', SS: '遊', LF: '左', CF: '中', RF: '右', P: '投' };
+
+// 選手の型の よびかた（名簿・紹介カード）
+export const TYPE_JP = {
+  power: 'ちから じまん', meet: 'あてる めいじん', speed: 'しゅんそく', field: 'まもりの めいじん', balance: 'バランス',
+  fast: 'そっきゅう', tech: 'わざし', stamina: 'スタミナ',
+};

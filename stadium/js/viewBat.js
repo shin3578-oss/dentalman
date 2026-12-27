@@ -1,4 +1,5 @@
 // 打席の視点：キャッチャーのうしろから投手を見る。投げる番もこの視点でコースを選ぶ
+import { drawBannerFast } from './banner.js';
 import { drawPlayer, rr } from './chara.js';
 import { ZONE, cellTarget, BALL_R } from './pitch.js';
 
@@ -32,6 +33,11 @@ export function drawBat(ctx, W, H, s) {
   // 外野のフェンス
   ctx.fillStyle = '#1f6b46'; ctx.fillRect(0, Y0 - H * 0.03, W, H * 0.03);
   ctx.fillStyle = '#f1d24a'; ctx.fillRect(0, Y0 - H * 0.031, W, 2);
+  // フェンスの上に 両チームの旗印
+  if (s.flagTeams) {
+    const fh = H * 0.075, fw = fh * 0.56;
+    for (let i = 0; i < 6; i++) drawBannerFast(ctx, W * (0.06 + i * 0.172), Y0 - H * 0.031 - fh * 1.02, fw, fh, s.flagTeams[i % 2], (s.time || 0) * 2.2 + i);
+  }
   // 芝（奥ほど細い刈りあとのしま）
   ctx.fillStyle = '#3f9a4b'; ctx.fillRect(0, Y0, W, H - Y0);
   for (let d = 4; d < 130; d *= 1.32) {
@@ -56,7 +62,7 @@ export function drawBat(ctx, W, H, s) {
   const pit = s.pitcher || {};
   const mp = P(0.15 * (pit.throws === 'L' ? -1 : 1), 18.6, 0.25);
   const ph = 1.9 * mp.k;
-  drawPlayer(ctx, mp.X, mp.Y, ph, { uni: s.fldColor, skin: pit.look ? pit.look.skin : undefined, hair: pit.look ? pit.look.hair : undefined, pose: 'pitch', t: s.windupT || 0, face: pit.throws === 'L' ? 1 : -1, front: true, glove: true });
+  drawPlayer(ctx, mp.X, mp.Y, ph, { uni: s.fldColor, look: pit.look, trim: s.fldTrim, pose: 'pitch', t: s.windupT || 0, face: pit.throws === 'L' ? 1 : -1, front: true, glove: true });
 
   // ストライクゾーン
   const z0 = P(ZONE.x0, 0, ZONE.z1), z1 = P(ZONE.x1, 0, ZONE.z0);
@@ -100,7 +106,7 @@ export function drawBat(ctx, W, H, s) {
   const L = bat.bats === 'L';
   const bp = P(L ? 0.78 : -0.78, 0.1, 0);
   const bh = H * 0.6;
-  drawPlayer(ctx, bp.X, Math.min(H * 0.99, bp.Y), bh, { uni: s.batColor, skin: bat.look ? bat.look.skin : undefined, hair: bat.look ? bat.look.hair : undefined, pose: s.swingT != null ? 'swing' : 'bat', t: s.swingT || 0, face: L ? -1 : 1, back: false, alpha: 0.96 });
+  drawPlayer(ctx, bp.X, Math.min(H * 0.99, bp.Y), bh, { uni: s.batColor, look: bat.look, trim: s.batTrim, pose: s.swingT != null ? 'swing' : 'bat', t: s.swingT || 0, face: L ? -1 : 1, back: false, alpha: 0.96 });
   drawBall();
 
   // 丸い枠（ミートの範囲）

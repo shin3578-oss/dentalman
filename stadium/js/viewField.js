@@ -1,4 +1,5 @@
 // 球場の視点：打ったあと、本塁のうしろ斜め上から球場全体を見る。打球・野手・走者が動く
+import { drawBannerFast } from './banner.js';
 import { drawPlayer } from './chara.js';
 import { fenceDist } from './field.js';
 
@@ -41,6 +42,12 @@ export function drawField(ctx, W, H, s) {
   for (let i = 0; i < 300; i++) { const k = Math.floor(hash(i) * fence.length); const f = 1.02 + hash(i + 7) * 0.2; const q = P(fence[k][0] * f, fence[k][1] * f, 3 + hash(i + 3) * 4); ctx.fillStyle = ['#e9e3d6', '#f2b36b', '#9fc3ef', '#e98b8b'][i % 4]; ctx.fillRect(q.X, q.Y, 2, 2); }
   // 芝
   ctx.fillStyle = '#3f9a4b'; ctx.beginPath(); { const o = P(0, 0); ctx.moveTo(o.X, o.Y); } fence.forEach(p => { const q = P(p[0], p[1]); ctx.lineTo(q.X, q.Y); }); ctx.closePath(); ctx.fill();
+  // フェンスの うしろに 両チームの旗印
+  if (s.flagTeams) [-38, -19, 0, 19, 38].forEach((ang, i) => {
+    const rad = ang * Math.PI / 180, rr0 = fenceDist(ang) + 4, x = Math.sin(rad) * rr0, y = Math.cos(rad) * rr0;
+    const lo = P(x, y, 3), hi = P(x, y, 10), h = lo.Y - hi.Y;
+    if (h > 3) drawBannerFast(ctx, lo.X, hi.Y, h * 0.56, h, s.flagTeams[i % 2], (s.time || 0) * 2.2 + i);
+  });
   // 外野のフェンス（高さ3m）
   ctx.fillStyle = '#1f6b46'; ctx.beginPath(); fence.forEach((p, i) => { const q = P(p[0], p[1], 3); i ? ctx.lineTo(q.X, q.Y) : ctx.moveTo(q.X, q.Y); }); for (let i = fence.length - 1; i >= 0; i--) { const q = P(fence[i][0], fence[i][1], 0); ctx.lineTo(q.X, q.Y); } ctx.closePath(); ctx.fill();
   // 内野
@@ -69,7 +76,7 @@ export function drawField(ctx, W, H, s) {
     const q = P(p.x, p.y); const h = Math.max(H * 0.045, Math.min(H * 0.13, 2.4 * q.k * (s.big || 2.6)));
     const pl = s.players ? s.players(a.id) : null;
     const fld = a.kind === 'fielder';
-    drawPlayer(ctx, q.X, q.Y, h, { uni: fld ? s.fldColor : s.batColor, skin: pl && pl.look ? pl.look.skin : undefined, hair: pl && pl.look ? pl.look.hair : undefined, pose: p.moving ? 'run' : (fld ? 'ready' : 'stand'), t: t * 2.2, face: p.dir || 1, front: true, glove: fld });
+    drawPlayer(ctx, q.X, q.Y, h, { uni: fld ? s.fldColor : s.batColor, look: pl ? pl.look : undefined, trim: fld ? s.fldTrim : s.batTrim, pose: p.moving ? 'run' : (fld ? 'ready' : 'stand'), t: t * 2.2, face: p.dir || 1, front: true, glove: fld });
   }
   if (ball) {
     const g = P(ball.x, ball.y, 0), q = P(ball.x, ball.y, ball.z || 0);

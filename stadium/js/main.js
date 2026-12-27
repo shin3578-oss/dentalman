@@ -9,9 +9,10 @@ import { drawBat, batProj, CAM } from './viewBat.js';
 import { drawField } from './viewField.js';
 import { cursorRadius } from './swing.js';
 import { cellTarget } from './pitch.js';
-import { PITCH_NAMES, stars, starColor } from './ratings.js';
+import { PITCH_NAMES, stars, starColor, TYPE_JP } from './ratings.js';
 import { runs } from './rules.js';
-import { rr } from './chara.js';
+import { rr, drawBust } from './chara.js';
+import { drawBanner } from './banner.js';
 
 const $ = (id) => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
@@ -43,6 +44,45 @@ $('btnStart').onclick = () => { sfx('pon'); show('menu'); };
 $('btnResume').onclick = () => { sfx('pon'); resumeGame(); };
 $('mGame').onclick = () => { sfx('tap'); buildSetup(); show('setup'); };
 $('mSet').onclick = () => { sfx('tap'); syncSettings(); show('settings'); };
+$('mZukan').onclick = () => { sfx('tap'); openRoster(sv.settings.myTeam, 'menu'); };
+$('btnSeeMy').onclick = () => { sfx('tap'); openRoster(sv.settings.myTeam, 'setup'); };
+$('btnSeeFoe').onclick = () => { sfx('tap'); openRoster(sv.settings.foe, 'setup'); };
+
+// 小さな旗のキャンバス（ボタン用）
+function flagCanvas(t, w = 22, h = 32) {
+  const c = document.createElement('canvas'); c.width = w * 2; c.height = h * 2;
+  const g = c.getContext('2d'); g.scale(2, 2); drawBanner(g, w * 0.12, h * 0.06, w * 0.82, h * 0.82, t, 0.6);
+  return c;
+}
+// ── せんしゅ名簿 ──
+let rosterBack = 'menu';
+function openRoster(teamId, back) {
+  rosterBack = back; const tabs = $('rosterTabs'); tabs.innerHTML = '';
+  for (const t of TEAMS) {
+    const b = document.createElement('button'); b.appendChild(flagCanvas(t)); b.append(t.short);
+    b.style.color = t.text; b.classList.toggle('sel', t.id === teamId);
+    b.onclick = () => { sfx('tap'); openRoster(t.id, rosterBack); };
+    tabs.appendChild(b);
+  }
+  const t = teamById(teamId);
+  $('rosterHead').innerHTML = `<span style="color:${t.text}">${t.name}（${t.yomi}）</span>　とくちょう：${t.styleName}`;
+  const list = $('rosterList'); list.innerHTML = ''; list.scrollTop = 0;
+  const posJP = { C: 'キャッチャー', '1B': 'ファースト', '2B': 'セカンド', '3B': 'サード', SS: 'ショート', LF: 'レフト', CF: 'センター', RF: 'ライト' };
+  for (const p of [...t.batters, ...t.pitchers]) {
+    const card = document.createElement('div'); card.className = 'card' + (p.star === 2 ? ' ace' : '');
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const g = c.getContext('2d'); g.scale(2, 2); drawBust(g, 0, 0, 64, p, t);
+    const isP = p.velo != null;
+    const role = isP ? (p.role === 'SP' ? 'せんぱつ' : 'リリーフ') : p.pos.map(x => posJP[x] || x).join('・');
+    const real = p.real ? `<div class="rl">ほんとうの名前：${p.real}</div>` : '';
+    card.appendChild(c);
+    const ci = document.createElement('div'); ci.className = 'ci';
+    ci.innerHTML = `<div class="nm">${p.star === 2 ? '★' : ''}${p.name}</div><div class="ym">${p.yomi}</div>${real}<div class="tp">${TYPE_JP[p.type] || ''}・${role}</div><div class="sr">「${p.serif}」</div>`;
+    card.appendChild(ci); list.appendChild(card);
+  }
+  show('roster');
+}
+$('btnRosterBack').onclick = () => { sfx('tap'); if (rosterBack === 'setup') buildSetup(); show(rosterBack); };
 
 // ── 選択ボタン（seg） ──
 function seg(id, get, set) {
@@ -66,7 +106,7 @@ function buildSetup() {
     const box = $(boxId); box.innerHTML = '';
     for (const t of TEAMS) {
       const b = document.createElement('button');
-      b.innerHTML = `<span class="dot" style="background:${t.color}"></span>${t.short}`;
+      b.appendChild(flagCanvas(t)); b.append(t.short);
       b.classList.toggle('sel', sv.settings[key] === t.id);
       b.disabled = sv.settings[otherKey] === t.id;
       b.onclick = () => { sfx('tap'); sv.settings[key] = t.id; store.save(sv); buildSetup(); };
@@ -124,7 +164,7 @@ function resumeGame() {
   beginGame(false);
 }
 function beginGame(fresh) {
-  fx.reset(); view = 'bat'; swingT = null; mark = null; sel = { type: null, cell: null }; ring = null; demo = false; resultShown = false;
+  fx.reset(); lastChance = false; view = 'bat'; swingT = null; mark = null; sel = { type: null, cell: null }; ring = null; demo = false; resultShown = false;
   cursor = { x: 0, z: 0.78 }; power = false; $('btnPower').textContent = 'ふつう'; $('btnPower').classList.remove('power');
   const g = game;
   wire(g);
@@ -139,6 +179,7 @@ function beginGame(fresh) {
   updateButtons();
 }
 const colorOf = (side) => teamById(meta[side]).color;
+const trimOf = (side) => teamById(meta[side]).sub;
 
 const RESULT_JP = {
   single: ['ヒット！', 'hit'], double: ['ツーベース！', 'hit'], triple: ['スリーベース！', 'hit'], hr: ['ホームラン！！', 'hr'], ihr: ['ランニングホームラン！', 'hr'],
@@ -146,12 +187,17 @@ const RESULT_JP = {
   dp: ['ゲッツー', 'out'], sacfly: ['ぎせいフライ', 'info'], fc: ['フィルダースチョイス', 'info'],
 };
 
+let lastChance = false;
 function wire(g) {
   const live = () => game === g;
   g.on('pa', () => {
     if (!live()) return;
     swingT = null; mark = null; view = 'bat'; ring = null;
-    music(g.userBats() ? 'attack' : 'defense');
+    // 攻めているチームの曲。自分のチームのチャンス（2るいか3るいにランナー）になったら、次の小節からサビへ
+    music(meta[g.G.top ? 'away' : 'home']);
+    const chanceNow = g.userBats() && !!(g.G.bases[1] || g.G.bases[2]);
+    if (chanceNow && !lastChance && sv.settings.sound) audio.chance();
+    lastChance = chanceNow;
     if (g.userBats()) {
       if (!sv.seen.demo) { demo = true; sv.seen.demo = 1; store.save(sv); fx.banner('おてほん', 'info', 1.6, 'まるい わくが ボールに あわせて うごくよ'); }
       else tip('bat', sv.settings.swing === 'release'
@@ -382,7 +428,14 @@ function tryImport(raw, done) {
     return false;
   }
   modal('この 端末の データを、ひきついだ データに おきかえる？<br><span style="font-size:.85em">（いまの データは きえるよ）</span>', [
-    ['おきかえる', () => { store.save(obj); sv = store.load(); syncSettings(); modal('ひきついだよ！', [['OK', done]]); }],
+    ['おきかえる', () => {
+      store.save(obj); sv = store.load(); syncSettings();
+      // 前のチームのコードだったときは、ここでお知らせする（起動まで待たない）
+      if ((sv.notice || []).includes('oldTeams')) {
+        sv.notice = sv.notice.filter(n => n !== 'oldTeams'); sv.seen.oldTeams = 1; store.save(sv);
+        modal('ひきついだよ！<br>チームが あたらしく なったので <b>しあいは はじめから</b> だよ。<br>かった かず・ホームランの かずは のこっているよ', [['OK', done]]);
+      } else modal('ひきついだよ！', [['OK', done]]);
+    }],
     ['やめる', null, 'sub'],
   ]);
   return true;
@@ -404,6 +457,37 @@ function safe() {
   safeCache = { l: n('--sal'), r: n('--sar') }; safeAt = W * 10000 + H; return safeCache;
 }
 window.addEventListener('resize', () => { safeCache = null; });
+
+// 長い名前は字を小さくして枠に収める
+function fitText(str, x, y, maxW, font) {
+  let px = font.px;
+  ctx.font = `${font.w} ${Math.round(px)}px ${FONT}`;
+  while (px > 7 && ctx.measureText(str).width > maxW) { px *= 0.92; ctx.font = `${font.w} ${Math.round(px)}px ${FONT}`; }
+  ctx.fillText(str, x, y);
+}
+const FONT = '"Hiragino Maru Gothic ProN","Rounded Mplus 1c",sans-serif';
+// 打席の紹介カード（打者が代わるたびに 約1.8秒）
+let intro = { id: null, t0: 0 };
+function drawIntro(x, y, s) {
+  const b = game.batter(); const now = performance.now() / 1000;
+  if (b.id !== intro.id || modalOpen) intro = { id: b.id, t0: now };   // 説明の窓が開いている間は 時間を止める
+  const age = now - intro.t0, LIFE = 1.8;
+  if (age > LIFE) return;
+  const slide = Math.min(1, age / 0.22), fade = age > LIFE - 0.3 ? (LIFE - age) / 0.3 : 1;
+  const team = teamById(meta[game.G.top ? 'away' : 'home']);
+  const w = 214 * s, h = 74 * s, xx = x - (1 - slide) * (w + 20);
+  ctx.save(); ctx.globalAlpha = fade;
+  ctx.fillStyle = 'rgba(10,20,50,0.86)'; rr(ctx, xx, y, w, h, 10 * s); ctx.fill();
+  ctx.fillStyle = team.color === '#eeeeee' ? team.sub : team.color; ctx.fillRect(xx, y + 8 * s, 5 * s, h - 16 * s);
+  drawBust(ctx, xx + 10 * s, y + 6 * s, 62 * s, b, team);
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillStyle = b.star === 2 ? '#ffd84a' : '#fff';
+  fitText(b.name, xx + 80 * s, y + 17 * s, 126 * s, { px: 17 * s, w: 900 });
+  ctx.fillStyle = 'rgba(255,255,255,0.8)'; fitText(b.yomi, xx + 80 * s, y + 33 * s, 126 * s, { px: 10 * s, w: 700 });
+  ctx.fillStyle = team.text; fitText(TYPE_JP[b.type] || '', xx + 80 * s, y + 46 * s, 126 * s, { px: 11 * s, w: 800 });
+  ctx.fillStyle = '#fff'; fitText(`「${b.serif}」`, xx + 80 * s, y + 61 * s, 126 * s, { px: 12 * s, w: 800 });
+  ctx.restore();
+}
 
 // ── 試合の上の表示（得点板・カウント・塁・打者と投手） ──
 function drawHud() {
@@ -439,7 +523,7 @@ function drawHud() {
   const bxL = x0, byL = y0 + 70 * s;
   ctx.fillStyle = 'rgba(10,20,50,0.6)'; rr(ctx, bxL, byL, 214 * s, 40 * s, 8 * s); ctx.fill();
   ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = f(13);
-  ctx.fillText(`${b.name}（${st.ab}だすう ${st.h}ヒット）`, bxL + 8 * s, byL + 12 * s);
+  fitText(`${b.name}（${st.ab}だすう ${st.h}ヒット）`, bxL + 8 * s, byL + 12 * s, 198 * s, { px: 13 * s, w: 800 });
   const starTxt = (v) => '★'.repeat(stars(v));
   ctx.font = f(11);
   ctx.fillText(`ミート${Math.round(b.meet)}`, bxL + 8 * s, byL + 29 * s); ctx.fillStyle = starColor(b.meet); ctx.fillText(starTxt(b.meet), bxL + 58 * s, byL + 29 * s);
@@ -447,10 +531,11 @@ function drawHud() {
   // 投手：名前・つかれ
   const pyL = byL + 46 * s;
   ctx.fillStyle = 'rgba(10,20,50,0.6)'; rr(ctx, bxL, pyL, 214 * s, 26 * s, 8 * s); ctx.fill();
-  ctx.fillStyle = '#fff'; ctx.font = f(12); ctx.fillText(`とうしゅ ${p.name}`, bxL + 8 * s, pyL + 13 * s);
+  ctx.fillStyle = '#fff'; fitText(`とうしゅ ${p.name}`, bxL + 8 * s, pyL + 13 * s, 106 * s, { px: 12 * s, w: 800 });
   const fat = game.fatigue();
   ctx.fillStyle = 'rgba(255,255,255,0.25)'; ctx.fillRect(bxL + 120 * s, pyL + 9 * s, 84 * s, 8 * s);
   ctx.fillStyle = fat > 0.5 ? '#ff5a46' : fat > 0.15 ? '#ffcc00' : '#4cd964'; ctx.fillRect(bxL + 120 * s, pyL + 9 * s, 84 * s * (1 - fat), 8 * s);
+  drawIntro(bxL, pyL + 32 * s, s);
   // 球速と球種
   if (game.cur && game.cur.pitch && ['pitching', 'call', 'result'].includes(game.phase)) {
     ctx.font = f(18, 900); ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 4 * s;
@@ -499,7 +584,7 @@ function frame(ts) {
       if (view === 'field' && cur.out && cur.out.res && cur.out.res.timeline) {
         const tl = cur.out.res.timeline;
         const t = game.phase === 'play' ? game.clock : tl.end;
-        drawField(ctx, W, H, { timeline: tl, t, batColor: colorOf(cur.out.side), fldColor: colorOf(cur.out.side === 'away' ? 'home' : 'away'), players: game.player });
+        drawField(ctx, W, H, { timeline: tl, t, batColor: colorOf(cur.out.side), fldColor: colorOf(cur.out.side === 'away' ? 'home' : 'away'), batTrim: trimOf(cur.out.side), fldTrim: trimOf(cur.out.side === 'away' ? 'home' : 'away'), players: game.player, flagTeams: [teamById(meta.away), teamById(meta.home)], time: performance.now() / 1000 });
       } else {
         const ph = game.phase;
         let ballU = null, windupT = 0;
@@ -509,11 +594,12 @@ function frame(ts) {
         const lv = LEVEL[game.S.level] || LEVEL.normal;
         const showCur = game.userBats() && ['cpuThink', 'windup', 'pitching'].includes(ph);
         drawBat(ctx, W, H, {
-          pitcher: game.pitcher(), batter: game.batter(), batColor: colorOf(game.G.top ? 'away' : 'home'), fldColor: colorOf(game.G.top ? 'home' : 'away'),
+          pitcher: game.pitcher(), batter: game.batter(), batColor: colorOf(game.G.top ? 'away' : 'home'), fldColor: colorOf(game.G.top ? 'home' : 'away'), batTrim: trimOf(game.G.top ? 'away' : 'home'), fldTrim: trimOf(game.G.top ? 'home' : 'away'),
           pitch: cur.pitch, ballU, windupT, swingT: swingT != null ? Math.min(1, swingT) : null,
           cursor: showCur ? { ...cursor, r: cursorRadius(game.batter().meet, power ? 'power' : 'normal', true, lv.radius), mode: power ? 'power' : 'normal' } : null,
           cells: game.userFields() && ph === 'pitchSelect' ? { selected: sel.cell, rec: game.S.level === 'hard' ? null : (cur.rec || {}).cell, ring: ringSize() } : null,
           mark: ph === 'call' || ph === 'result' ? mark : null,
+          flagTeams: [teamById(meta.away), teamById(meta.home)], time: performance.now() / 1000,
         });
       }
       ctx.restore();
@@ -533,6 +619,11 @@ function frame(ts) {
 
 requestAnimationFrame(frame);
 show('title');
+if ((sv.notice || []).includes('oldTeams')) {
+  modal('チームが あたらしく なったので<br><b>しあいは はじめから</b> だよ。<br>かった かず・ホームランの かずは のこっているよ', [['わかった', () => {
+    sv.notice = sv.notice.filter(n => n !== 'oldTeams'); sv.seen.oldTeams = 1; store.save(sv);
+  }]]);
+}
 // テスト用の入口
 window.__ds = {
   get game() { return game; }, get sv() { return sv; }, store, show, get screen() { return screen; }, fx,

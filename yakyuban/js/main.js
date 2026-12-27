@@ -1,5 +1,6 @@
 // 画面のつなぎ役：タイトル → だれがあそぶ → じゃんけん → 試合 → 結果
-import { createGame, CPU_TEAM, PLAYER_TEAM } from './game.js';
+import { createGame, CPU_TEAM, PLAYER_TEAM, MOUND } from './game.js';
+import { BOX } from './bat.js';
 import { createRenderer } from './render.js';
 import { createFx } from './fx.js';
 import { createAudio } from './audio.js';
@@ -136,6 +137,24 @@ function trySwing(e) {
 }
 $('#stage').addEventListener('pointerdown', trySwing);
 $('#p-bat').addEventListener('pointerdown', trySwing);   // 「どこを おしても うてるよ」：ボタンの外の空いた所も
+// 打者・投手の立つ位置を左右に動かす（◀ ▶）。押してもバットはふらない
+for (const [id, fn] of [['#mv-bat', 'moveBatter'], ['#mv-pit', 'movePitcher']]) {
+  $(id).addEventListener('pointerdown', (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const b = e.target.closest('button.mv'); const g = T.game;
+    if (!b || !g || T.paused) return;
+    if (g[fn](+b.dataset.d)) { audio.sfx('tap'); syncMove(g); }
+  });
+}
+// 位置の目もり（●が今の位置）とボタンの押せる・押せない
+function syncMove(g) {
+  const dots = (x, min, max, step) => { let s = ''; for (let v = min; v <= max; v += step) s += v === x ? '●' : '・'; return s; };
+  $('#mv-bat .mvpos').textContent = dots(g.batX, BOX.min, BOX.max, BOX.step);
+  $('#mv-pit .mvpos').textContent = dots(g.pitX, MOUND.min, MOUND.max, MOUND.step);
+  const cb = g.canMoveBatter(), cp = g.canMovePitcher();
+  $('#mv-bat [data-d="-1"]').disabled = !cb || g.batX <= BOX.min; $('#mv-bat [data-d="1"]').disabled = !cb || g.batX >= BOX.max;
+  $('#mv-pit [data-d="-1"]').disabled = !cp || g.pitX <= MOUND.min; $('#mv-pit [data-d="1"]').disabled = !cp || g.pitX >= MOUND.max;
+}
 
 // ── お手本とルールの一言（はじめて起きたときだけ） ──
 const TIPS = {
@@ -146,6 +165,8 @@ const TIPS = {
   strikeout: 'ストライクが <b>3つ</b>で さんしん。アウトに なるよ',
   foul: 'せんの そとは <b>ファウル</b>。ストライクが ふえるけど 3つめには ならないよ',
   outhole: 'にんぎょうの <b>あな</b>に はいると アウト！',
+  moveBat: '<b>◀ ▶</b> で たつ ばしょを かえられるよ。とおい ボールは ちかよって うとう！',
+  movePit: '<b>◀ ▶</b> で ピッチャーの ばしょを かえられるよ。ななめから なげて みよう！',
   hr: 'さくを こえたら <b>ホームラン</b>！',
   magic: '<b>きえる まきゅう</b>！ ふらずに みおくれば ボールに なるよ',
   magicUse: 'ボールが きたら <b>「まきゅう」</b>を おすと、ボールが きえるよ',
@@ -199,7 +220,8 @@ function onGameEvent(g, ev) {
     case 'batter':
       showCall(ev.text, ev.sub, 'banner', 1200);
       if (ev.side === 'player' && !store.get('yb_howto', false) && !g.auto) { g.demo = true; T.demoShown = true; tip('howto', true); }
-      if (ev.side === 'cpu' && !g.auto) { tip('pitch'); }
+      if (ev.side === 'cpu' && !g.auto) { tip('pitch'); tip('movePit'); }
+      if (ev.side === 'player' && !g.auto && !g.demo && store.get('yb_howto', false)) tip('moveBat');
       break;
     case 'cue':
       showCall('いまだ！', '', 'good', 600);
@@ -244,7 +266,7 @@ function syncUI(g) {
   const rs = g.rs, side = g.side();
   const thrown = ['windup', 'pitch', 'hitstop', 'batted', 'call'].includes(g.phase);
   const key = [rs.score.player, rs.score.cpu, rs.inning, rs.half, rs.balls, rs.strikes, rs.outs, rs.bases.join(), side, g.phase,
-    g.magicLeft.join(), g.canMagic(), rs.batterIdx, rs.pitcherIdx, rs.cpuBatter].join('|');
+    g.magicLeft.join(), g.canMagic(), rs.batterIdx, rs.pitcherIdx, rs.cpuBatter, g.bat.swung, g.auto].join('|');
   if (key === lastKey) return;
   lastKey = key;
   $('#r-player').textContent = rs.score.player; $('#r-cpu').textContent = rs.score.cpu;
@@ -264,6 +286,7 @@ function syncUI(g) {
   $('#magic-left').textContent = `のこり ${left}かい`;
   $('#btn-magic').disabled = !g.canMagic();
   $('#btn-swing').disabled = !(g.phase === 'windup' || g.phase === 'pitch' || g.phase === 'intro');
+  syncMove(g);
   $('#wait-text').textContent = g.phase === 'change' ? 'チェンジ！' : (side === 'cpu' ? 'ボールの ゆくえを みてね' : '');
 }
 

@@ -2,11 +2,12 @@ import { TEAMS } from './teams.js';
 // 保存（版番号つき）と、ひきつぎコード。保存できない端末でも開いている間はメモリで覚える
 export const SAVE_KEY = 'ds_save';
 export const DEFAULT_SAVE = Object.freeze({
-  v: 1,
-  settings: { level: 'normal', swing: 'button', sound: true, innings: 3, myTeam: 'sun', foe: 'sea', name: '' },
+  v: 2,
+  settings: { level: 'normal', swing: 'button', sound: true, innings: 3, myTeam: 'oda', foe: 'toyotomi', name: '' },
   record: { win: 0, lose: 0, draw: 0, hr: 0 },
   seen: {},
   snap: null,
+  notice: [],
 });
 const clone = (o) => JSON.parse(JSON.stringify(o));
 
@@ -32,7 +33,17 @@ export function migrate(obj) {
   const settings = {}; for (const k of Object.keys(d.settings)) settings[k] = ALLOW[k](st[k]) ? st[k] : d.settings[k];
   const record = {}; for (const k of Object.keys(d.record)) record[k] = count(rc[k]);
   const seen = {}; if (isObj(obj.seen)) for (const [k, v] of Object.entries(obj.seen)) if (v) seen[k] = 1;
-  return { v: 1, settings, record, seen, snap: isObj(obj.snap) ? obj.snap : null };
+  // v2（戦国の家）より前のチームを使った保存は、チームと途中保存だけ はじめから。お知らせを1回出す
+  const snapOk = snapTeamsKnown(obj.snap);
+  const oldTeams = (st.myTeam != null && !TEAM_IDS.includes(st.myTeam)) || (st.foe != null && !TEAM_IDS.includes(st.foe)) || (isObj(obj.snap) && !snapOk);
+  let notice = obj.v === 2 && Array.isArray(obj.notice) ? obj.notice.filter(n => NOTICES.includes(n)) : [];
+  if (obj.v !== 2 && oldTeams && !seen.oldTeams) notice = ['oldTeams'];
+  return { v: 2, settings, record, seen, snap: snapOk ? obj.snap : null, notice };
+}
+const NOTICES = ['oldTeams'];
+// 途中保存が いまのチームだけを使っているか
+export function snapTeamsKnown(snap) {
+  return isObj(snap) && isObj(snap.meta) && TEAM_IDS.includes(snap.meta.away) && TEAM_IDS.includes(snap.meta.home);
 }
 
 export function createStore(storage) {
@@ -45,8 +56,14 @@ export function createStore(storage) {
     load() {
       const v = raw(SAVE_KEY);
       if (v == null) return migrate(null);
-      try { return migrate(JSON.parse(v)); }
-      catch { put('ds_broken_' + Date.now(), v); return migrate(null); }
+      let o;
+      try { o = JSON.parse(v); } catch { put('ds_broken', v); return migrate(null); }   // コピーは1つの名前に（起動のたびに増やさない）
+      // 前のチームの途中保存は消さずに別の名前で残し、新しい形で書きもどす（次に開いたとき二重に残さない）
+      if (isObj(o) && isObj(o.snap) && !snapTeamsKnown(o.snap)) {
+        put('ds_old_snap_' + Date.now(), JSON.stringify(o.snap));
+        const sv = migrate(o); put(SAVE_KEY, JSON.stringify(sv)); return sv;
+      }
+      return migrate(o);
     },
     save(sv) { put(SAVE_KEY, JSON.stringify(migrate(sv))); },
   };
@@ -64,11 +81,11 @@ function fromB64url(s) {
   const bin = atob(b64);
   return new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
 }
-export function encodeTransfer(sv) { return 'DS1.' + toB64url(JSON.stringify({ app: 'ds', ...migrate(sv) })); }
+export function encodeTransfer(sv) { return 'DS2.' + toB64url(JSON.stringify({ app: 'ds', ...migrate(sv) })); }
 export function decodeTransfer(str) {
   if (typeof str !== 'string') return null;
   const s = str.trim();
-  if (!s.startsWith('DS1.') || s.length < 6) return null;
+  if (!(s.startsWith('DS1.') || s.startsWith('DS2.')) || s.length < 6) return null;
   try {
     const o = JSON.parse(fromB64url(s.slice(4)));
     if (!o || typeof o !== 'object' || Array.isArray(o) || o.app !== 'ds') return null;

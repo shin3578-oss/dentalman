@@ -31,7 +31,7 @@
     <button id="mGame" class="tile t1">しあい<small>すきな チームで 1しあい</small></button>
     <button class="tile t2 off" disabled>そだてる<small>じゅんびちゅう</small></button>
     <button class="tile t3 off" disabled>シーズン<small>じゅんびちゅう</small></button>
-    <button class="tile t4 off" disabled>せんしゅずかん<small>じゅんびちゅう</small></button>
+    <button id="mZukan" class="tile t4">せんしゅずかん<small>10ぐん 250にん</small></button>
     <button id="mSet" class="tile t5">せってい<small>つよさ・おと・ひきつぎ</small></button>
   </div>
   <div class="record" id="recordLine"></div>
@@ -41,9 +41,9 @@
 <section id="setup" class="screen">
   <h2>しあいの じゅんび</h2>
   <div class="setupRow">
-    <div class="pick"><div class="lab">じぶんの チーム</div><div id="myTeams" class="teams"></div></div>
+    <div class="pick"><div class="lab">じぶんの チーム <button id="btnSeeMy" class="see">せんしゅを みる</button></div><div id="myTeams" class="teams"></div></div>
     <div class="vs">VS</div>
-    <div class="pick"><div class="lab">あいての チーム</div><div id="foeTeams" class="teams"></div></div>
+    <div class="pick"><div class="lab">あいての チーム <button id="btnSeeFoe" class="see">せんしゅを みる</button></div><div id="foeTeams" class="teams"></div></div>
   </div>
   <div class="opts">
     <div class="opt"><span>イニング</span><div class="seg" id="segInn"><button data-v="3">3かい</button><button data-v="6">6かい</button><button data-v="9">9かい</button></div></div>
@@ -53,6 +53,13 @@
 </section>
 
 <!-- せってい -->
+<section id="roster" class="screen">
+  <div id="rosterTabs" class="rTabs"></div>
+  <div id="rosterHead" class="rHead"></div>
+  <div id="rosterList" class="rList"></div>
+  <div class="row"><button id="btnRosterBack">もどる</button></div>
+</section>
+
 <section id="settings" class="screen">
   <h2>せってい</h2>
   <div class="setGrid">

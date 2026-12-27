@@ -14,7 +14,8 @@ export const SWEET_X = 6;         // バットの芯が本塁上を通る横位�
 const REL = BOARD.pitcherRelease, BAND = BOARD.magnet, FLOOR = BOARD.magicFloor;
 const END_Y = 45;
 
-export function makePitch({ type = 'straight', col = 0, row = 0, speedBase = 420, breakAccel = 900, aimSd = 0, rng, assist = false }) {
+// relX：投手の立つ位置の左右のずれ（プレートの上で左右に動ける）
+export function makePitch({ type = 'straight', col = 0, row = 0, speedBase = 420, breakAccel = 900, aimSd = 0, rng, assist = false, relX = 0 }) {
   const def = PITCHES[type];
   const vy = speedBase * def.speed;
   const targetX = col * COL_W + (aimSd > 0 ? rng.normal(aimSd) : 0);
@@ -24,11 +25,12 @@ export function makePitch({ type = 'straight', col = 0, row = 0, speedBase = 420
   const T = -REL.y / vy;
   const t1 = (BAND.y0 - REL.y) / vy, tb = (BAND.y1 - BAND.y0) / vy;
   const shift = 0.5 * a * tb * tb + a * tb * (T - t1 - tb);
-  const vx = (targetX - shift - REL.x) / T;
+  const x0 = REL.x + relX;
+  const vx = (targetX - shift - x0) / T;
   return {
-    type, col, row, rowF, targetX, accel: a, assist, speedBase,
+    type, col, row, rowF, targetX, accel: a, assist, speedBase, relX,
     Tstraight: -REL.y / speedBase,   // 同じ投手のストレートなら本塁まで何秒か（緩急の目安）
-    ball: makeBall(REL.x, REL.y, vx, vy),
+    ball: makeBall(x0, REL.y, vx, vy),
     t: 0, T, crossed: false, plateX: null, done: false, hitDone: false, vanished: false,
   };
 }
@@ -40,7 +42,8 @@ export function stepPitch(p, dt, opts = {}) {
     p.t += h;
     if (b.y > BAND.y0 && b.y < BAND.y1) b.vx += p.accel * h;
     if (p.assist && b.y > -60 && b.y < 0) {
-      b.x += (SWEET_X - b.x) * Math.min(1, 14 * h); b.vx = 0;
+      const sx = p.sweetX ?? SWEET_X;
+      b.x += (sx - b.x) * Math.min(1, 14 * h); b.vx = 0;
     }
     b.x += b.vx * h; b.y += b.vy * h;
     // 高めの球は本塁の手前で少し浮いてくる（見た目と打球の角度）
@@ -65,8 +68,8 @@ export function isStrikeZone(p) {
 }
 
 // 投げる前に盤に出す「ボールの通り道」。狙いのずれは入れない（ねらった通りの道）
-export function pitchPath({ type = 'straight', col = 0, row = 0, speedBase = 420, breakAccel = 900 }) {
-  const p = makePitch({ type, col, row, speedBase, breakAccel, aimSd: 0 });
+export function pitchPath({ type = 'straight', col = 0, row = 0, speedBase = 420, breakAccel = 900, relX = 0 }) {
+  const p = makePitch({ type, col, row, speedBase, breakAccel, aimSd: 0, relX });
   const pts = [{ x: p.ball.x, y: p.ball.y }];
   const dt = 1 / 120;
   for (let i = 0; i < 600 && p.ball.y < 0; i++) {

@@ -1,20 +1,15 @@
-// 音：すべて Web Audio でその場で合成（音声ファイルなし）。曲はオリジナルの球場オルガン風。
+// 音：すべて Web Audio でその場で合成（音声ファイルなし）。曲はチームごとのオリジナルのロック（js/songs.js・js/rock.js）。
 // iPhone の落とし穴の対策：さわるたびに unlock（AudioContext を作る／resume）、無音の <audio> を回してマナーモードでも鳴らす、
 // audioSession を playback にする。
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const N = (m) => 440 * Math.pow(2, (m - 69) / 12);   // MIDI 番号 → 周波数
 
-// オリジナルの曲（MIDI 番号の列。0 は休み）。1拍を2つに割った8分音符の並び
-const SONGS = {
-  attack: { bpm: 132, lead: [72, 0, 76, 79, 81, 79, 76, 0, 74, 0, 77, 81, 84, 81, 77, 0, 76, 79, 84, 79, 76, 72, 74, 76, 77, 76, 74, 71, 72, 0, 0, 0],
-    bass: [48, 55, 48, 55, 50, 57, 50, 57, 52, 59, 52, 59, 43, 50, 43, 50] },
-  defense: { bpm: 104, lead: [67, 0, 72, 0, 71, 69, 67, 0, 65, 0, 69, 0, 67, 65, 64, 0, 64, 67, 72, 76, 74, 72, 71, 69, 67, 0, 71, 0, 72, 0, 0, 0],
-    bass: [48, 52, 55, 52, 45, 48, 52, 48, 41, 45, 48, 45, 43, 47, 50, 47] },
-};
+import { createRock } from './rock.js';
+export const MUSIC_VOL = 0.13;   // 曲全体の音量（効果音とのつり合い）
 
 export function createAudio() {
   let ac = null, master = null, musicGain = null, noiseBuf = null, silentEl = null;
-  let song = null, songStep = 0, nextT = 0, timer = null;
+  let rock = null, want = null;
 
   function ensure() {
     if (ac) return true;
@@ -25,7 +20,8 @@ export function createAudio() {
     comp.threshold.value = -16; comp.knee.value = 8; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
     master = ac.createGain(); master.gain.value = 0.95;
     master.connect(comp); comp.connect(ac.destination);
-    musicGain = ac.createGain(); musicGain.gain.value = 0.16; musicGain.connect(master);
+    musicGain = ac.createGain(); musicGain.gain.value = MUSIC_VOL; musicGain.connect(master);
+    rock = createRock(ac, musicGain, { realtime: true });
     noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
     const d = noiseBuf.getChannelData(0);
     let x = 12345;   // 決まった並びのノイズ
@@ -41,7 +37,7 @@ export function createAudio() {
       if (!ensure()) return;
       if (ac.state !== 'running') ac.resume();
       const b = ac.createBufferSource(); b.buffer = ac.createBuffer(1, 1, 22050); b.connect(ac.destination); b.start(0);
-      if (song && !timer) { nextT = ac.currentTime + 0.1; timer = setInterval(schedule, 90); }
+      if (want) rock.play(want);
     } catch { /* 音が出なくても遊べる */ }
   }
   // iPhone はさわるたびに起こし直す
@@ -73,6 +69,9 @@ export function createAudio() {
   function sfx(name, opt = {}) {
     if (!ac || ac.state !== 'running') return;
     const t = now();
+    // 打った音・歓声のときは曲を少し下げて、効果音を目立たせる
+    if (name === 'hitSweet' || name === 'hitOk' || name === 'hr' || name === 'fanfare') rock.duck(t, 0.5);
+    if (name === 'cheer') rock.duck(t, (opt.dur || 1.6) * 0.6);
     switch (name) {
       case 'tap': tone(880, t, 0.06, 'triangle', 0.15); break;
       case 'pon': tone(660, t, 0.12, 'square', 0.12); tone(990, t + 0.08, 0.15, 'square', 0.1); break;
@@ -101,28 +100,14 @@ export function createAudio() {
     }
   }
 
-  // オルガンの音色（倍音を足す）
-  function organ(m, t, dur, vol) {
-    for (const [mul, v] of [[1, 1], [2, 0.5], [3, 0.3], [4, 0.18]]) tone(N(m) * mul, t, dur, 'sine', vol * v, null, musicGain);
+  // 曲：攻めているチームの曲を流す（null で止める）。同じ曲なら何もしない
+  function music(id) {
+    want = id || null;
+    if (!rock) return;
+    if (want) rock.play(want); else rock.stop();
   }
-  function schedule() {
-    if (!song || !ac) return;
-    const s = SONGS[song], step = 60 / s.bpm / 2;
-    while (nextT < ac.currentTime + 0.25) {
-      const i = songStep % s.lead.length;
-      if (s.lead[i]) organ(s.lead[i], nextT, step * 0.95, 0.22);
-      if (i % 2 === 0) { const b = s.bass[(i / 2) % s.bass.length]; organ(b, nextT, step * 1.8, 0.2); }
-      nextT += step; songStep++;
-    }
-  }
-  function music(name) {
-    if (name === song) return;
-    song = name; songStep = 0;
-    if (timer) { clearInterval(timer); timer = null; }
-    if (!name || !ac) return;
-    nextT = ac.currentTime + 0.1;
-    timer = setInterval(schedule, 90);
-  }
+  // チャンス：次の小節からサビへ
+  function chance() { if (rock) rock.chance(); }
 
   function onEvent(g, ev) {
     if (!ac) return;
@@ -145,15 +130,15 @@ export function createAudio() {
         break;
       }
       case 'changeBanner': sfx('change'); break;
-      case 'batter': music(ev.side === 'player' ? 'attack' : 'defense'); break;
       default: break;
     }
   }
 
   return {
-    unlock, sfx, music, onEvent,
+    unlock, sfx, music, chance, onEvent,
     suspend() { if (ac) ac.suspend(); if (silentEl) silentEl.pause(); },
-    resume() { if (ac) { ac.resume(); } if (silentEl) silentEl.play().catch(() => {}); },
+    resume() { if (ac) { ac.resume(); if (rock) rock.resync(); } if (silentEl) silentEl.play().catch(() => {}); },
+    get where() { return rock ? rock.where() : null; },
     get state() { return ac ? ac.state : 'none'; },
   };
 }

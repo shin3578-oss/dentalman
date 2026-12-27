@@ -1,29 +1,95 @@
-// 音：すべて Web Audio でその場で合成（音声ファイルなし）。曲はオリジナルのロック調（歪んだギター2本・ベース・ドラム・リード）。
+// 音：すべて Web Audio でその場で合成（音声ファイルなし）。曲はオリジナルのロック調（歪んだギター2本・ベース・ドラム・リード）で、
+// オープニング・攻め・守りの3曲とも Aメロ→Bメロ→Cメロ→サビ の構成。
 // iPhone の落とし穴の対策：さわるたびに unlock（AudioContext を作る／resume）、無音の <audio> を回してマナーモードでも鳴らす、
 // audioSession を playback にする。
 const SILENT_WAV = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
 const MUSIC_VOL = 0.1;   // 曲全体の音量（効果音とのつり合い）
 const N = (m) => 440 * Math.pow(2, (m - 69) / 12);   // MIDI 番号 → 周波数
 
-// オリジナルの曲（ロック調）。1拍を2つに割った8分音符で、32歩＝4小節で1周。
-// chords: 4歩ごとのパワーコードの根音（MIDI）／gtr: 1小節8歩のギターの刻み（1=強く鳴らす 2=短く刻む 0=休み）
-// kick/snare/hat: 1小節8歩のドラム（hat 2=開いたハイハット）／lead: 32歩のリードギター（0は休み・2周目ごとに入る）
-const SONGS = {
-  attack: { bpm: 152,
-    chords: [45, 45, 41, 43, 45, 45, 48, 50],
-    gtr:   [1, 2, 2, 1, 2, 2, 1, 2],
-    kick:  [1, 0, 0, 1, 1, 0, 0, 0],
-    snare: [0, 0, 1, 0, 0, 0, 1, 0],
-    hat:   [1, 1, 1, 1, 1, 1, 1, 2],
-    lead: [69, 0, 72, 74, 76, 0, 74, 72, 74, 0, 72, 69, 67, 0, 69, 0, 69, 0, 72, 74, 76, 79, 81, 0, 79, 76, 74, 76, 81, 0, 0, 0] },
-  defense: { bpm: 116,
-    chords: [40, 40, 43, 45, 40, 40, 38, 43],
-    gtr:   [1, 0, 0, 2, 2, 0, 1, 0],
-    kick:  [1, 0, 0, 1, 0, 1, 0, 0],
-    snare: [0, 0, 0, 0, 1, 0, 0, 0],
-    hat:   [1, 0, 1, 0, 1, 0, 2, 0],
-    lead: [64, 0, 0, 67, 69, 0, 67, 0, 71, 0, 0, 0, 69, 67, 64, 0, 64, 0, 0, 67, 69, 0, 72, 71, 69, 0, 67, 0, 64, 0, 0, 0] },
+// オリジナルの曲（ロック調）。どの曲も「（イントロ）→ Aメロ → Bメロ → Cメロ → サビ」で、サビのあとは Aメロへ戻って回る。
+// 1歩＝8分音符、1小節＝8歩。chords: 1小節ごとのパワーコードの根音（"F/G" は半小節ずつ）。
+// mel: リードギターの旋律「音名 長さ（歩）」の並び（r は休み）。各節の長さの合計は 小節数×8 歩（test/audio.test.mjs で確かめる）。
+// 節の種類 kind が伴奏の形を決める：intro（決めの一撃）／a（刻み・控えめ）／b（盛り上げ）／c（ゆったり半分の速さ）／s（全開・旋律を2本重ね）
+export const SONGS = {
+  opening: { bpm: 168, intro: 'I', order: ['A', 'B', 'C', 'S'], sec: {
+    I: { kind: 'intro', chords: 'D C G A', mel: 'A5 3 A5 1 A5 2 D6 2  C6 4 A5 4  B5 3 B5 1 B5 2 D6 2  E6 8' },
+    A: { kind: 'a', chords: 'D A B G D A G A', mel:
+      'F#5 2 E5 1 D5 1 A4 2 D5 2  E5 2 F#5 1 E5 1 C#5 4  D5 2 C#5 1 B4 1 F#5 2 B4 2  D5 2 E5 2 B4 4 ' +
+      'F#5 2 E5 1 D5 1 A4 2 D5 2  E5 2 F#5 1 A5 1 A5 4  B5 2 A5 1 G5 1 F#5 2 E5 2  E5 6 r 2' },
+    B: { kind: 'b', chords: 'G A B B G A E A', mel:
+      'G5 2 F#5 1 G5 1 B5 2 G5 2  A5 2 G5 1 A5 1 C#6 2 A5 2  B5 3 A5 1 F#5 2 D5 2  F#5 6 r 2 ' +
+      'G5 2 F#5 1 G5 1 B5 2 D6 2  C#6 2 B5 1 A5 1 E6 2 C#6 2  B5 4 G#5 2 E5 2  A5 4 r 2 A5 1 C#6 1' },
+    C: { kind: 'c', chords: 'B B G G D D A A', mel:
+      'D6 4 C#6 2 B5 2  F#5 6 r 2  G5 4 A5 2 B5 2  D6 6 r 2  A5 4 F#5 2 D5 2  E5 4 F#5 2 A5 2  C#6 4 B5 2 A5 2  A5 2 B5 2 C#6 2 E6 2' },
+    S: { kind: 's', chords: 'D C G D B G A A', mel:
+      'F#5 2 A5 2 D6 3 C#6 1  C6 2 B5 2 G5 4  B5 2 A5 1 G5 1 D6 2 B5 2  A5 6 r 2 ' +
+      'F#5 2 B5 2 D6 3 C#6 1  B5 2 A5 2 G5 2 B5 2  A5 2 B5 2 C#6 2 E6 2  D6 8' },
+  } },
+  attack: { bpm: 152, order: ['A', 'B', 'C', 'S'], sec: {
+    A: { kind: 'a', chords: 'A A F G A A F E', mel:
+      'A4 2 C5 1 D5 1 E5 2 D5 1 C5 1  D5 2 C5 1 A4 1 r 4  A4 2 C5 1 D5 1 F5 2 E5 1 D5 1  E5 3 D5 1 B4 4 ' +
+      'A4 2 C5 1 D5 1 E5 2 G5 1 E5 1  A5 2 G5 1 E5 1 D5 2 C5 2  C5 2 D5 2 F5 2 E5 1 D5 1  E5 4 G#4 2 B4 2' },
+    B: { kind: 'b', chords: 'F G A A F G E E', mel:
+      'F5 2 E5 1 F5 1 A5 2 F5 2  G5 2 F5 1 G5 1 B5 2 G5 2  A5 3 G5 1 E5 2 C5 2  D5 2 E5 2 r 4 ' +
+      'F5 2 E5 1 F5 1 A5 2 C6 2  B5 2 A5 1 G5 1 D6 2 B5 2  B5 4 G#5 2 E5 2  B5 4 r 2 E5 1 G#5 1' },
+    C: { kind: 'c', chords: 'D D F F A A G E', mel:
+      'F5 4 E5 2 D5 2  A5 6 r 2  C6 4 A5 2 G5 2  F5 6 r 2  E5 4 A5 2 C6 2  B5 4 A5 2 G5 2  G5 4 D6 4  B5 2 C6 2 D6 2 E6 2' },
+    S: { kind: 's', chords: 'A F C G A F G E', mel:
+      'E6 2 D6 1 C6 1 A5 2 C6 2  D6 2 C6 1 A5 1 C6 4  G5 2 C6 2 E6 2 D6 1 C6 1  D6 4 B5 2 G5 2 ' +
+      'E6 2 D6 1 C6 1 A5 2 C6 2  D6 2 C6 1 A5 1 F6 4  E6 2 D6 2 B5 2 G5 2  B5 2 D6 2 E6 4' },
+  } },
+  defense: { bpm: 116, order: ['A', 'B', 'C', 'S'], sec: {
+    A: { kind: 'a', chords: 'E E C D E E C B', mel:
+      'E4 3 G4 1 r 2 E4 1 G4 1  A4 2 G4 2 E4 4  E4 3 G4 1 r 2 A4 1 B4 1  C5 2 B4 2 A4 4 ' +
+      'E4 3 G4 1 r 2 E4 1 G4 1  B4 2 A4 2 G4 2 E4 2  G4 2 A4 2 C5 2 D5 2  B4 6 r 2' },
+    B: { kind: 'b', chords: 'C D E E C D B B', mel:
+      'C5 2 B4 1 C5 1 E5 4  D5 2 C5 1 D5 1 F#5 4  G5 3 F#5 1 E5 2 B4 2  E5 6 r 2 ' +
+      'C5 2 B4 1 C5 1 E5 2 G5 2  F#5 2 E5 1 D5 1 A5 4  F#5 4 D#5 2 B4 2  F#5 4 r 2 B4 1 D#5 1' },
+    C: { kind: 'c', chords: 'A A C C G G D B', mel:
+      'C5 4 B4 2 A4 2  E5 6 r 2  G5 4 E5 2 D5 2  C5 6 r 2  B4 4 D5 2 G5 2  F#5 4 E5 2 D5 2  D5 4 A5 4  F#5 2 G5 2 A5 2 B5 2' },
+    S: { kind: 's', chords: 'E C G D E C D B', mel:
+      'G5 4 B5 4  A5 2 G5 2 E5 4  D5 2 G5 2 B5 3 A5 1  A5 8 ' +
+      'G5 4 B5 4  C6 2 B5 2 A5 2 G5 2  F#5 2 G5 2 A5 2 D6 2  B5 8' },
+  } },
 };
+
+// 節の種類ごとの伴奏（1小節8歩）。gtr 1=強く鳴らす（次の音まで伸ばす） 2=短く刻む 3=ミュートの刻み 0=休み／hat 2=開いたハイハット
+const KINDS = {
+  intro: { gtr: [1, 0, 0, 0, 0, 0, 1, 2], kick: [1, 0, 0, 0, 0, 0, 1, 0], snare: [0, 0, 0, 0, 0, 0, 1, 1], hat: [0, 0, 1, 0, 0, 0, 0, 0], crash: 'bar', lead: 1, fill: true },
+  a:     { gtr: [3, 3, 3, 3, 3, 3, 3, 3], kick: [1, 0, 0, 0, 1, 0, 0, 0], snare: [0, 0, 1, 0, 0, 0, 1, 0], hat: [1, 1, 1, 1, 1, 1, 1, 1], crash: 'start', lead: 0.75, fill: false },
+  b:     { gtr: [1, 0, 2, 2, 1, 0, 2, 2], kick: [1, 0, 0, 1, 1, 0, 0, 0], snare: [0, 0, 1, 0, 0, 0, 1, 0], hat: [1, 1, 1, 1, 1, 1, 1, 2], crash: 'start', lead: 0.9, fill: true },
+  c:     { gtr: [1, 0, 0, 0, 0, 0, 0, 0], kick: [1, 0, 0, 0, 0, 0, 0, 0], snare: [0, 0, 0, 0, 1, 0, 0, 0], hat: [2, 0, 2, 0, 2, 0, 2, 0], crash: 'half', lead: 0.9, fill: true },
+  s:     { gtr: [1, 2, 1, 2, 1, 2, 1, 2], kick: [1, 0, 1, 1, 1, 0, 1, 0], snare: [0, 0, 1, 0, 0, 0, 1, 0], hat: [2, 1, 2, 1, 2, 1, 2, 1], crash: 'bar', lead: 1, fill: true, double: true },
+};
+
+const PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+export function noteNum(name) {   // "C#5" → MIDI 番号
+  const m = /^([A-G])(#?)(\d)$/.exec(name);
+  if (!m) throw new Error('音名がおかしい: ' + name);
+  return 12 * (+m[3] + 1) + PC[m[1]] + (m[2] ? 1 : 0);
+}
+function chordRoot(name) {   // パワーコードの根音（E2〜D#3 の範囲）
+  const pc = PC[name[0]] + (name[1] === '#' ? 1 : 0);
+  return pc < 4 ? 48 + pc : 36 + pc;
+}
+// 節を1歩ずつの表にする：roots[歩]＝根音、notes[歩]＝{m, len}（旋律の始まる歩だけ）
+export function buildSection(sec) {
+  const bars = sec.chords.trim().split(/\s+/);
+  const roots = [];
+  for (const b of bars) {
+    const [x, y] = b.split('/');
+    for (let k = 0; k < 8; k++) roots.push(chordRoot(y && k >= 4 ? y : x));
+  }
+  const tok = sec.mel.trim().split(/\s+/), notes = [];
+  let pos = 0;
+  for (let k = 0; k < tok.length; k += 2) {
+    const len = +tok[k + 1];
+    if (!(len > 0)) throw new Error('長さがおかしい: ' + tok.slice(k, k + 2).join(' '));
+    if (tok[k] !== 'r') notes[pos] = { m: noteNum(tok[k]), len };
+    pos += len;
+  }
+  return { bars: bars.length, steps: bars.length * 8, roots, notes, melSteps: pos };
+}
 
 export function createAudio() {
   let ac = null, master = null, musicGain = null, noiseBuf = null, silentEl = null;
@@ -168,14 +234,14 @@ export function createAudio() {
       }
     }
   }
-  function leadNote(m, t, dur) {
+  function leadNote(m, t, dur, vol = 0.35) {
     for (const [type, dt] of [['sawtooth', -7], ['square', 7]]) {
       const o = ac.createOscillator(), g = ac.createGain(), lfo = ac.createOscillator(), lg = ac.createGain();
       o.type = type; o.frequency.setValueAtTime(N(m), t); o.detune.value = dt;
       lfo.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(18, t + dur);   // のばすほど揺れる
       lfo.connect(lg); lg.connect(o.detune);
-      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.35, t + 0.01);
-      g.gain.setValueAtTime(0.3, t + dur * 0.9); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.05);
+      g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.01);
+      g.gain.setValueAtTime(vol * 0.86, t + dur * 0.9); g.gain.linearRampToValueAtTime(0.0001, t + dur + 0.05);
       o.connect(g); g.connect(band.lead.input); o.start(t); lfo.start(t); o.stop(t + dur + 0.08); lfo.stop(t + dur + 0.08);
     }
   }
@@ -209,36 +275,61 @@ export function createAudio() {
     g.gain.setValueAtTime(0.55 * vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.12);
     o.connect(g); g.connect(band.drums); o.start(t); o.stop(t + 0.14);
   }
+  let built = null, secList = [], secIdx = 0, secStep = 0;
+  function prepare(name) {
+    const sg = SONGS[name];
+    built = {};
+    for (const k of Object.keys(sg.sec)) built[k] = buildSection(sg.sec[k]);
+    secList = sg.intro ? [sg.intro] : [];
+    secIdx = 0; secStep = 0;
+  }
+  function curSec() {
+    const sg = SONGS[song];
+    if (secIdx < secList.length) return secList[secIdx];
+    return sg.order[(secIdx - secList.length) % sg.order.length];
+  }
   function schedule() {
     if (!song || !ac) return;
-    const s = SONGS[song], step = 60 / s.bpm / 2;
+    const sg = SONGS[song], step = 60 / sg.bpm / 2;
     while (nextT < ac.currentTime + 0.25) {
-      const i = songStep % 32, pass = Math.floor(songStep / 32), b = i % 8, t = nextT;
-      const root = s.chords[Math.floor(i / 4)];
-      const fill = pass % 2 === 0 && i >= 28;            // 4小節目の終わりはスネアのおかず
+      const key = curSec(), sec = built[key], kd = KINDS[sg.sec[key].kind], t = nextT;
+      const i = secStep, b = i % 8, bar = Math.floor(i / 8), root = sec.roots[i];
+      const lastBar = bar === sec.bars - 1;
+      const fill = kd.fill && lastBar && b >= 4;              // 節の終わりはスネアのおかずで次へつなぐ
+      const roll = kd.fill && lastBar && sg.sec[key].kind === 'c';   // Cメロの終わりは1小節まるごと連打で盛り上げてサビへ
       // ギター
-      const gv = s.gtr[b];
-      if (gv === 1) { let len = 1; while (len < 4 && b + len < 8 && s.gtr[b + len] === 0 && (i + len) % 4 !== 0) len++; gtrNote(root, t, step * len * 0.95, 0.3, 9); }
-      else if (gv === 2) gtrNote(root, t, step * 0.4, 0.22, 9);
-      // ベース（8分で根音を刻む）
-      bassNote(root - 12, t, step * 0.85);
+      const gv = roll ? 2 : kd.gtr[b];
+      if (gv === 1) {
+        let len = 1; while (b + len < 8 && kd.gtr[b + len] === 0 && sec.roots[i + len] === root) len++;
+        gtrNote(root, t, step * len * 0.95, 0.3, 9);
+      } else if (gv === 2) gtrNote(root, t, step * 0.4, roll ? 0.14 + b * 0.02 : 0.22, 9);
+      else if (gv === 3) gtrNote(root, t, step * 0.28, 0.17, 6);
+      // ベース（8分で根音を刻む。Cメロは長く）
+      if (sg.sec[key].kind === 'c' && !roll) { if (b % 4 === 0) bassNote(root - 12, t, step * 3.8); }
+      else bassNote(root - 12, t, step * 0.85);
       // ドラム
-      if (i === 0) drumNoise(t, 1.5, 'highpass', 4500, 0.5);            // シンバル
-      if (s.kick[b]) kick(t);
-      if (fill) snare(t, 0.6 + (i - 28) * 0.13);
-      else if (s.snare[b]) snare(t);
-      if (s.hat[b] && i !== 0) drumNoise(t, s.hat[b] === 2 ? 0.16 : 0.04, 'highpass', 7500, 0.22);
-      // リード（2周目ごと）
-      if (pass % 2 === 1 && s.lead[i]) {
-        let len = 1; while (i + len < 32 && s.lead[i + len] === 0 && len < 4) len++;
-        leadNote(s.lead[i], t, step * len * 0.92);
+      const crash = (i === 0) || (b === 0 && (kd.crash === 'bar' || (kd.crash === 'half' && bar % 2 === 0)));
+      if (crash) drumNoise(t, 1.5, 'highpass', 4500, i === 0 ? 0.55 : 0.4);
+      if (kd.kick[b] || (roll && b % 2 === 0)) kick(t);
+      if (roll) snare(t, 0.45 + b * 0.08);
+      else if (fill) snare(t, 0.6 + (b - 4) * 0.13);
+      else if (kd.snare[b]) snare(t);
+      if (kd.hat[b] && !crash && !roll) drumNoise(t, kd.hat[b] === 2 ? 0.16 : 0.04, 'highpass', 7500, 0.22);
+      // リード（旋律）。サビは1オクターブ下を重ねて厚く
+      const n = sec.notes[i];
+      if (n) {
+        const dur = step * n.len * 0.92;
+        leadNote(n.m, t, dur, 0.35 * kd.lead);
+        if (kd.double) leadNote(n.m - 12, t, dur, 0.2);
       }
-      nextT += step; songStep++;
+      nextT += step;
+      if (++secStep >= sec.steps) { secStep = 0; secIdx++; }
     }
   }
   function music(name) {
     if (name === song) return;
     song = name; songStep = 0;
+    if (name) prepare(name);
     if (timer) { clearInterval(timer); timer = null; }
     if (!name || !ac) return;
     nextT = ac.currentTime + 0.1;

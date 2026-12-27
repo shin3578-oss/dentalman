@@ -10,6 +10,11 @@ function fencePoint(t) { // t: 0=レフト線の端 … 1=ライト線の端
   return { x: FENCE.cx + FENCE.rx * Math.cos(a), y: FENCE.cy + FENCE.ry * Math.sin(a) };
 }
 
+// 外野手の穴：外野は下り坂で球が速いので、内野の穴より大きく・速い球でも落ちるようにする（2026-12-27 院長「後ろの守備の穴に全然入らない」）
+const OUTFIELD = new Set(['LF', 'CF', 'RF']);
+export const OF_HOLE = { holeR: 21, fall: 750, basin: 52, pull: 700 };
+export const BUMPS = { bounceJitter: 0.22, rough: [150, 330], roughJitter: 0.14 };   // 不規則バウンドの強さ（ラジアン）と、向きが変わる芝の境目
+
 function buildBoard() {
   const fielders = [
     { pos: 'P', x: 0, y: -160 },
@@ -20,7 +25,7 @@ function buildBoard() {
     { pos: 'LF', x: -175, y: -470 },
     { pos: 'CF', x: 0, y: -545 },
     { pos: 'RF', x: 175, y: -470 },
-  ].map(f => ({ ...f, id: 'f_' + f.pos, holeR: 15 }));
+  ].map(f => ({ ...f, id: 'f_' + f.pos, holeR: 15, ...(OUTFIELD.has(f.pos) ? OF_HOLE : {}) }));
   // フェンスぞいのポケット（レフト線→ライト線）。すき間なく並ぶ。w は幅の比
   const pockets = [
     ['2B', 0.6], ['OUT', 1.4], ['1B', 0.7], ['OUT', 1.4], ['3B', 0.4], ['OUT', 1.4], ['HR', 0.3],
@@ -62,12 +67,12 @@ export function makeWorld(board) {
   wall({ x: R, y: board.top }, { x: R, y: -300 }, 'standR');
   const holes = [], kindOf = {}, circles = [];
   for (const f of board.fielders) {
-    holes.push({ x: f.x, y: f.y, r: f.holeR, id: f.id, basin: 34 });
+    holes.push({ x: f.x, y: f.y, r: f.holeR, id: f.id, basin: f.basin || 34, fall: f.fall, pull: f.pull });
     kindOf[f.id] = 'OUT';
     // 人形は本物の野球盤と同じく平らな絵なので、当たり判定は持たない
   }
   for (const p of board.fencePockets) kindOf[p.id] = p.kind;
-  return { segs, circles, holes, kindOf, rollDecel: 300, gravity: 1800, accel: tiltAt, rollDecelAt: (x, y) => (Math.hypot(x, y) > TILT.d0 ? TILT.outfieldDecel : 300), pocketAt: (x, y) => pocketAt(board, x, y) };
+  return { segs, circles, holes, kindOf, ...BUMPS, rollDecel: 300, gravity: 1800, accel: tiltAt, rollDecelAt: (x, y) => (Math.hypot(x, y) > TILT.d0 ? TILT.outfieldDecel : 300), pocketAt: (x, y) => pocketAt(board, x, y) };
 }
 
 // 楕円の中での深さ（0＝中心、1＝フェンス）と、レフト線→ライト線の位置 t

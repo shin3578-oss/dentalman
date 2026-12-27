@@ -38,18 +38,35 @@
     </div>
     <div class="panel" id="p-pitch">
       <div class="aimwrap">
-        <div class="aimtitle">どこに なげる？</div>
-        <div id="aim"></div>
+        <div class="aimtitle">どこに なげる？<small>キャッチャーから みたところ</small></div>
+        <div class="aimstage">
+          <svg class="aimbatter" viewBox="0 0 40 120" aria-hidden="true">
+            <line x1="25" y1="44" x2="9" y2="5" stroke="#8a5a2b" stroke-width="5" stroke-linecap="round"/>
+            <line x1="15" y1="20" x2="9" y2="5" stroke="#e8b878" stroke-width="5" stroke-linecap="round"/>
+            <rect x="12" y="74" width="7" height="40" rx="3" fill="#33303a"/>
+            <rect x="22" y="74" width="7" height="40" rx="3" fill="#33303a"/>
+            <rect x="10" y="38" width="21" height="40" rx="8" fill="#e0463a"/>
+            <circle cx="21" cy="26" r="12" fill="#d9e2ea"/>
+            <path d="M9 25 a12 12 0 0 1 24 0 h6 v4 h-30 z" fill="#a8281e"/>
+            <circle cx="26" cy="47" r="4" fill="#d9e2ea"/>
+          </svg>
+          <div class="aimbox">
+            <div id="aim"></div>
+            <span class="tag tag-ball" aria-hidden="true">ボール</span>
+            <div class="zoneframe" aria-hidden="true"><span class="tag tag-strike">ストライク</span></div>
+          </div>
+        </div>
+        <svg class="aimplate" viewBox="0 0 44 16" aria-hidden="true"><polygon points="2,2 42,2 42,8 22,15 2,8" fill="#fff" stroke="#b9a27c" stroke-width="1.5"/></svg>
       </div>
       <div class="pside">
         <div id="types">
-          <button data-type="straight">ストレート</button>
-          <button data-type="curve">カーブ</button>
-          <button data-type="shoot">シュート</button>
-          <button data-type="slow">スロー</button>
+          <button data-type="straight"><svg class="ico" viewBox="0 0 24 32" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="23" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><polygon points="12,30 7,22 17,22" fill="currentColor"/></svg><span class="tt"><span class="tn">ストレート</span><span class="ts">まっすぐ はやい</span></span></button>
+          <button data-type="curve"><svg class="ico" viewBox="0 0 24 32" aria-hidden="true"><path d="M7 3 C7 17 8 21 14 25" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><polygon points="19.5,28.5 11.6,28 15.8,21" fill="currentColor"/></svg><span class="tt"><span class="tn">カーブ</span><span class="ts">みぎへ まがる</span></span></button>
+          <button data-type="shoot"><svg class="ico" viewBox="0 0 24 32" aria-hidden="true"><path d="M17 3 C17 17 16 21 10 25" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round"/><polygon points="4.5,28.5 12.4,28 8.2,21" fill="currentColor"/></svg><span class="tt"><span class="tn">シュート</span><span class="ts">ひだりへ まがる</span></span></button>
+          <button data-type="slow"><svg class="ico" viewBox="0 0 24 32" aria-hidden="true"><line x1="12" y1="3" x2="12" y2="22" stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" stroke-dasharray="2 5"/><polygon points="12,30 7,22 17,22" fill="currentColor"/></svg><span class="tt"><span class="tn">スロー</span><span class="ts">まっすぐ おそい</span></span></button>
         </div>
         <button class="big throw" id="btn-throw">なげる！</button>
-        <button class="big magic" id="btn-magic">まきゅう<small id="magic-left"></small></button>
+        <button class="big magic" id="btn-magic"><svg class="ico-m" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="4 5" opacity=".9"/><path d="M33 5 l1.5 4 4 1.5 -4 1.5 -1.5 4 -1.5 -4 -4 -1.5 4 -1.5z M7 27 l1 2.6 2.6 1 -2.6 1 -1 2.6 -1 -2.6 -2.6 -1 2.6 -1z" fill="#ffe066"/></svg>まきゅう<small id="magic-left"></small></button>
       </div>
     </div>
     <div class="panel" id="p-wait"><div class="waittext" id="wait-text"></div></div>

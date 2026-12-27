@@ -271,9 +271,10 @@ export function createRenderer(canvas) {
       arm = -Math.PI / 2 + Math.min(1, u / 0.75) * Math.PI * 1.3;
       lean = u > 0.75 ? (u - 0.75) * 20 : 0;
     } else if (g.phase === 'pitch' && g.pitch && g.pitch.t < 0.25) { arm = Math.PI * 0.1; lean = 5; }
-    drawDoll(ctx, 0, -182, 1.05, TEAM_COLOR[fieldTeam], { lift, arm, lean: 0 });
+    const px = g.curPitX || 0;   // 投手はプレートの上で左右に動ける
+    drawDoll(ctx, px, -182, 1.05, TEAM_COLOR[fieldTeam], { lift, arm, lean: 0 });
     if (g.phase === 'windup' || g.phase === 'aim' || g.phase === 'intro') {
-      const p = proj(0, -186, 26 + lift * 0.8);
+      const p = proj(px, -186, 26 + lift * 0.8);
       ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.X + 7, p.Y, 3.6 / p.w, 0, Math.PI * 2); ctx.fill();
     }
     // 捕手
@@ -294,8 +295,9 @@ export function createRenderer(canvas) {
     // 打者とバット
     const showBatter = !(g.phase === 'call' && g.runners.some(r => r.from === 0));
     if (showBatter) {
-      drawDoll(ctx, -54, 16, 1.1, TEAM_COLOR[batTeam]);
-      const th = g.bat.theta, pv = BAT.pivot;
+      const ox = g.bat.ox || 0;   // 打者はバッターボックスの中で左右に動ける
+      drawDoll(ctx, -54 + ox, 16, 1.1, TEAM_COLOR[batTeam]);
+      const th = g.bat.theta, pv = { x: BAT.pivot.x + ox, y: BAT.pivot.y };
       const a = proj(pv.x, pv.y, 9), b = proj(pv.x + Math.cos(th) * BAT.len, pv.y + Math.sin(th) * BAT.len, 9);
       const sa = proj(pv.x, pv.y), sb = proj(pv.x + Math.cos(th) * BAT.len, pv.y + Math.sin(th) * BAT.len);
       ctx.strokeStyle = 'rgba(0,0,0,0.22)'; ctx.lineCap = 'round'; ctx.lineWidth = 6 / a.w;

@@ -1679,7 +1679,7 @@ var LEVELS=[
 
 /* ===== 01_build.js ===== */
 /* build.py が毎回書き出す。手で直さない */
-var BUILD_AT="2026-12-25 00:31";
+var BUILD_AT="2026-12-27 19:51";
 
 /* ===== 10_core.js ===== */
 /* ============================ 定数 ============================ */
@@ -5427,8 +5427,8 @@ var GEAR=[
    desc:"くうちゅうで B を おすと、もういちど とべる（3かいまで）"},
   {k:"tank",   name:"うがい薬タンク",           col:"#c9a2ff",                 /* サブタンク：体力をためておき、ポーズ画面から使う */
    desc:"あふれた かいふくを ためておく。ポーズで タンクを おして つかう"},
-  {k:"shoes",  name:"スライディング・シューズ", col:"#ff9a5c",                 /* Aでスライディング */
-   desc:"A で スライディング。ひくい すきまを くぐれる"},
+  {k:"shoes",  name:"スライディング・シューズ", col:"#ff9a5c",                 /* スライディングが1.5倍 長くすべる（2026-12-27〜。スライディング自体は最初から） */
+   desc:"スライディングが 1.5ばい ながく すべる"},
   {k:"brush",  name:"電動ハブラシ",             col:"#6fb8ff", passive:true,   /* 溜め時間が半分 */
    desc:"ためうちが はやく たまる（じかんが はんぶん）"},
   {k:"guard",  name:"マウスピース",             col:"#9fc3ff", passive:true,   /* 炎・電気・プレスのダメージが半分 */
@@ -5439,7 +5439,7 @@ var GEAR=[
    desc:"▲＋Y で まうえ、▲＋←→＋Y で ななめうえ（ためうちも）"},
   {k:"gum",    name:"キシリトールガム",         col:"#6fdc6f", passive:true,   /* 敵を倒すと回復アイテムが出やすい */
    desc:"てきを たおすと かいふくが でやすい"},
-  {k:"kick",   name:"キックスライディング",     col:"#ff6f9c",                 /* スライディング中は無敵＋敵を倒す（シューズが要る） */
+  {k:"kick",   name:"キックスライディング",     col:"#ff6f9c",                 /* スライディング中は無敵＋敵を倒す */
    desc:"スライディングちゅうは むてき。ぶつかった てきを たおす"},
   {k:"timer",  name:"歯みがきタイマー",         col:"#ffcf5c", passive:true,   /* 特殊武器のエネルギー消費が半分 */
    desc:"とくしゅぶきの エネルギーの へりが はんぶん"},
@@ -5959,7 +5959,7 @@ function startCrawl(p){
   p.slide=1; p.crawl=true; p.h=PH_SLIDE; p.y+=(PH_STAND-PH_SLIDE);
 }
 function startSlide(p){
-  p.slide=28; p.h=PH_SLIDE; p.y+=(PH_STAND-PH_SLIDE);
+  p.slide=gearSlideLen(); p.h=PH_SLIDE; p.y+=(PH_STAND-PH_SLIDE);
   SFX.slide();
   part(p.x+(p.face>0?0:p.w),p.y+10,"#bffff4",5,1.6);
 }
@@ -6076,7 +6076,7 @@ function update(){
     if(slideEdge && gearSlideOK() && onFl && p.slideCool<=0){
       /* 伏せたままAでスライディング（高さは伏せと同じなので、そのまま速く進む） */
       if(cx!==0) p.face=cx;
-      p.crawl=false; p.slide=28; p.slideCool=6; SFX.slide();
+      p.crawl=false; p.slide=gearSlideLen(); p.slideCool=6; SFX.slide();
       part(p.x+(p.face>0?0:p.w),p.y+p.h-2,"#bffff4",5,1.6);
     } else if(jumpEdge && onFl && headClear(p)){
       endSlide(p); p.vy=JUMPV; p.grounded=false; p.buf=0; p.coyote=0; p.jumpCut=9; SFX.jump();
@@ -6147,7 +6147,7 @@ function update(){
     else if(!keys.jump && p.vy<-3) p.vy=-3;
 
     /* Aは地上でスライディング（▲＋Aの上空ダッシュは 2026-09-23 に空中のBへ移した） */
-    if(slideEdge && footOnFloor(p) && p.slideCool<=0 && gearSlideOK()){ startSlide(p); p.slideCool=6; }   /* スライディング・シューズを取るまでは出ない（53_gear.js） */   /* 連続スライディングの間を短く（2026-09-14） */
+    if(slideEdge && footOnFloor(p) && p.slideCool<=0 && gearSlideOK()){ startSlide(p); p.slideCool=6; }   /* 2026-12-27〜 最初から出る（シューズは長さだけ。53_gear.js） */   /* 連続スライディングの間を短く（2026-09-14） */
     moveX(p);
   }
   lastJump=keys.jump;
@@ -24213,7 +24213,9 @@ function hasGear(i){ if(i<0) return false; if(senseiOn()) return true; return !!
 function gearCount(){ var n=0; for(var i=0;i<GEAR_N;i++) if(gearOwn[i]) n++; return n; }
 /* 上空ダッシュの回数（エアフロス・ブーツで3。無いと0） */
 function gearUdashMax(){ return hasGear(G_BOOTS)?UDASH_MAX:0; }
-function gearSlideOK(){ return hasGear(G_SHOES); }
+function gearSlideOK(){ return true; }   /* スライディングは最初から使える（2026-12-27 院長「スライディングができないとクリアできない面が多い・最初にクリアする面が決まって自由度が減る」） */
+/* スライディングの長さ（コマ数）。スライディング・シューズで 1.5倍（2026-12-27〜 シューズは「長くすべる」強化） */
+function gearSlideLen(){ return hasGear(G_SHOES)?42:28; }
 function gearMaxHP(){ return hasGear(G_COAT)?32:28; }
 /* 溜め時間（電動ハブラシで半分）。CHG は 25_game.js の配列。テストが同じ配列を持っているので中身だけ書きかえる */
 function gearApply(){
@@ -24233,7 +24235,7 @@ function gearDropP(){ return hasGear(G_GUM)?0.55:0.34; }
    通常弾も溜め弾も同じ（2026-10-06 院長指示。前は通常弾だけ最初から上へ撃てた） */
 function gearAim(aim){ return hasGear(G_ANGLE)?aim:0; }
 /* キックスライディング中か（スライディング・シューズで すべっている間。伏せているときは違う） */
-function gearKicking(p){ return !!(p && p.slide>0 && !p.crawl && !(p.bite>0) && hasGear(G_KICK) && hasGear(G_SHOES)); }
+function gearKicking(p){ return !!(p && p.slide>0 && !p.crawl && !(p.bite>0) && hasGear(G_KICK)); }
 /* キックスライディングで敵を倒す（update の最後。25_game.js）。1体に10コマに1回、4ダメージ */
 function gearKickTick(){
   var p=player, on=gearKicking(p);
@@ -25255,7 +25257,7 @@ var GEAR_DEMO=[
     after:function(t,p,G){ G.pips[1]=Math.max(G.pips[1],p.udashN||0); }},
   /* 2 うがい薬タンク */
   gdTank(),
-  /* 3 スライディング・シューズ：A ですべって 低いすき間をくぐる */
+  /* 3 スライディング・シューズ：A ですべって 低いすき間をくぐる（2026-12-27〜 効き目は「1.5倍長くすべる」。実演はそのまま） */
   {len:300, btns:["left","right","slide"],
     room:function(){ var m=gdBasic(); gdFill(m,11,14,1,7,"#"); return m; },
     step:function(t,p,K,G){

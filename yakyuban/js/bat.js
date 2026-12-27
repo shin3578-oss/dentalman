@@ -12,8 +12,11 @@ export const BAT = {
 };
 const T_END = BAT.T * Math.sqrt(1 - BAT.th1 / BAT.th0);
 
-export function makeBat() { return { state: 'ready', t: 0, theta: BAT.th0, omega: 0, swung: false }; }
-export function resetBat(bat) { Object.assign(bat, makeBat()); }
+// ox：打者の立つ位置の左右のずれ（バッターボックスの中で左右に動ける。＋がホームベース寄り）
+export const BOX = { min: -12, max: 12, step: 4 };
+export function makeBat(ox = 0) { return { state: 'ready', t: 0, theta: BAT.th0, omega: 0, swung: false, ox }; }
+export function resetBat(bat) { Object.assign(bat, makeBat(bat.ox || 0)); }
+export const pivotX = (bat) => BAT.pivot.x + (bat.ox || 0);
 
 export function swing(bat) {
   if (bat.state !== 'ready' || bat.swung) return false;
@@ -36,7 +39,7 @@ export function stepBat(bat, dt) {
 }
 
 export function batTip(bat) {
-  return { x: BAT.pivot.x + Math.cos(bat.theta) * BAT.len, y: BAT.pivot.y + Math.sin(bat.theta) * BAT.len };
+  return { x: pivotX(bat) + Math.cos(bat.theta) * BAT.len, y: BAT.pivot.y + Math.sin(bat.theta) * BAT.len };
 }
 
 const quality = (f) => (f >= 0.6 && f <= 0.9 ? 'sweet' : (f >= 0.35 && f <= 0.97 ? 'ok' : 'tip'));
@@ -70,9 +73,10 @@ export function stepPlay(bat, p, dt, opts = {}) {
 function collide(bat, p) {
   const b = p.ball, c = Math.cos(bat.theta), s = Math.sin(bat.theta);
   if (b.y < HIT.zoneY0 || b.y > HIT.zoneY1) return null;
-  const rx = b.x - BAT.pivot.x, ry = b.y - BAT.pivot.y;
+  const PX = pivotX(bat);
+  const rx = b.x - PX, ry = b.y - BAT.pivot.y;
   const d = Math.max(0, Math.min(BAT.len, rx * c + ry * s));
-  const px = BAT.pivot.x + c * d, py = BAT.pivot.y + s * d;
+  const px = PX + c * d, py = BAT.pivot.y + s * d;
   const dx = b.x - px, dy = b.y - py, dist = Math.hypot(dx, dy);
   if (dist > BALL_R + BAT.thick || dist < 1e-9) return null;
   const nx = dx / dist, ny = dy / dist;

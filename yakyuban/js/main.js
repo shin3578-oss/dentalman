@@ -110,7 +110,7 @@ function buildAim() {
     b.dataset.col = col; b.dataset.row = row;
     const zone = Math.abs(col) <= 1 && Math.abs(row) <= 1;
     if (zone) b.classList.add('zone');
-    b.setAttribute('aria-label', zone ? 'ストライク' : 'はずす');
+    b.setAttribute('aria-label', zone ? 'ストライク' : 'ボール');
     b.addEventListener('pointerdown', (e) => { e.preventDefault(); if (!T.game) return; T.game.setCourse(col, row); audio.sfx('tap'); syncAim(); });
     box.appendChild(b);
   }

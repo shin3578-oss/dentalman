@@ -18,7 +18,11 @@ const POS9 = ['C', '1B', '2B', '3B', 'SS', 'LF', 'CF', 'RF'];
 export function buildLineup(team, starterIdx = 0) {
   const used = new Set(); const defense = {};
   for (const pos of POS9) {
-    const p = team.batters.find(b => !used.has(b.id) && b.pos[0] === pos) || team.batters.find(b => !used.has(b.id) && b.pos.includes(pos)) || team.batters.find(b => !used.has(b.id));
+    // 同じ位置が本職の人の中から、いちばん力のある人（看板選手が控えに回らないように）
+    const val = (b) => b.meet + b.power + b.speed * 0.5 + b.field * 0.8;
+    const best = (list) => list.reduce((m, b) => (!m || val(b) > val(m) ? b : m), null);
+    const free = team.batters.filter(b => !used.has(b.id));
+    const p = best(free.filter(b => b.pos[0] === pos)) || best(free.filter(b => b.pos.includes(pos))) || free[0];
     used.add(p.id); defense[pos] = p;
   }
   const sps = team.pitchers.filter(p => p.role === 'SP');
